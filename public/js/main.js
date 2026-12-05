@@ -3,26 +3,26 @@ import {
   paintAvatar, avatarNode, PALETTE, isScrolledNearBottom, debounce, fullTime, contextMenu,
   hideContextMenu, memberByUsername, uploadBlob, loadNitro, refreshEmoji, emojiCatalogue, NITRO, mb,
   refreshPush,
-} from './core.js';
-import { actions } from './actions.js';
-import { ALL, QUICK, openEmojiPicker, closeEmojiPicker, searchEmoji, rememberEmoji } from './emoji.js';
+} from './core.js?v=3.2.5';
+import { actions } from './actions.js?v=3.2.5';
+import { ALL, QUICK, openEmojiPicker, closeEmojiPicker, searchEmoji, rememberEmoji } from './emoji.js?v=3.2.5';
 import {
   startRealtime, watchRoom, connectInbox, closeInbox, stopRealtime, sendWatch, startPolling,
   resumeRealtime, pauseRealtime, hasLiveInbox,
-} from './realtime.js';
+} from './realtime.js?v=3.2.5';
 import {
   renderStream, appendMessage, replaceMessage, markDeleted, paintReactions, closeLightbox,
-} from './messages.js';
+} from './messages.js?v=3.2.5';
 import {
   renderChatList, renderMeBar, renderFriendsView, renderSavedView, renderMembersPanel,
   renderThreadsPanel, renderPinsPanel, renderSearchPanel, openThreadPanel, closeRightPanel,
   renderHome,
-} from './panels.js';
+} from './panels.js?v=3.2.5';
 import {
   modal, closeModal, newRoomDialog, joinRoomDialog, newDmDialog, inviteDialog, pollDialog,
   statusDialog, profileDialog, roomSettingsDialog, settingsDialog, notificationsWelcome,
-} from './modals.js';
-import { startCall, handleCallEvent, callHotkeys, inCall, hangUp } from './calls.js';
+} from './modals.js?v=3.2.5';
+import { startCall, handleCallEvent, callHotkeys, inCall, hangUp } from './calls.js?v=3.2.5';
 
 const ANDROID_PACKAGE_ID = 'app.netlify.quasar_chats.twa';
 const MIN_ANDROID_VERSION = '3.2.5';
@@ -1125,7 +1125,7 @@ function wireUI() {
   // caches /api or /ws, so messages and sessions always come from the network).
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js').catch(() => { /* not fatal */ });
+      navigator.serviceWorker.register('/sw.js?v=3.2.5').catch(() => { /* not fatal */ });
     });
   }
 

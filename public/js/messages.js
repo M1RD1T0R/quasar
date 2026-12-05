@@ -2,9 +2,9 @@ import {
   S, $, el, esc, api, toast, ping, clockTime, fullTime, dayKey, dayLabel,
   fileSize, avatarNode, paintAvatar, contextMenu, isScrolledNearBottom, memberById, messageTime, ownerTag, staffTag,
   emojiCatalogue, emojiImage, guardEmojiImages, NITRO,
-} from './core.js';
-import { actions } from './actions.js';
-import { openEmojiPicker, QUICK } from './emoji.js';
+} from './core.js?v=3.2.5';
+import { actions } from './actions.js?v=3.2.5';
+import { openEmojiPicker, QUICK } from './emoji.js?v=3.2.5';
 
 const GROUP_WINDOW_MS = 5 * 60_000;
 
