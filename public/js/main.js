@@ -750,11 +750,18 @@ function maybeNotify(message, mentioned) {
   if (room?.notify === 'mentions' && !mentioned) return;
   if (!document.hidden && isScrolledNearBottom($('#stream'))) return;
   try {
-    const n = new Notification(`${message.displayName} in ${S.room?.name || 'QUASAR'}`, {
-      body: String(message.body || 'Sent an attachment').slice(0, 120),
-      tag: 'quasar-' + S.code,
+    const roomName = S.room?.name || 'QUASAR';
+    const n = new Notification('QUASAR', {
+      body: `${message.displayName} · ${roomName}: ${String(message.body || 'Sent an attachment').slice(0, 120)}`,
+      icon: '/icons/icon-192.png',
+      tag: 'quasar-room-' + S.code,
+      data: { url: `/#/r/${S.code}` },
     });
-    n.onclick = () => { window.focus(); n.close(); };
+    n.onclick = () => {
+      window.focus();
+      location.hash = `#/r/${S.code}`;
+      n.close();
+    };
   } catch { /* notifications blocked */ }
 }
 

@@ -19,6 +19,7 @@ let shareStream = null;        // our screen, while sharing
 let call = null;               // { id, peer, role: 'caller'|'callee', state, startedAt }
 let muted = false;
 let deafened = false;
+let mutedBeforeDeafen = null;
 let iceConfig = null;
 let ringTimeout = null;
 let tickTimer = null;
@@ -91,10 +92,7 @@ export async function startCall(peer) {
   renderDock();
 
   try {
-    micStream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-      video: false,
-    });
+    micStream = await getMicrophone();
   } catch (err) {
     toast(micMessage(err), 'err');
     return teardown('mic');
@@ -102,7 +100,7 @@ export async function startCall(peer) {
   if (!call) return;                       // hung up while the permission box was open
 
   await buildPeer();
-  for (const track of micStream.getAudioTracks()) pc.addTrack(track, micStream);
+  attachMicrophone();
   signal('invite', { video: false });
   ringTimeout = setTimeout(() => {
     if (call?.state === 'ringing') {
@@ -117,10 +115,7 @@ export async function acceptCall() {
   if (!call || call.state !== 'incoming') return;
   stopRingTone();
   try {
-    micStream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-      video: false,
-    });
+    micStream = await getMicrophone();
   } catch (err) {
     toast(micMessage(err), 'err');
     signal('decline', { reason: 'mic' });
@@ -131,7 +126,7 @@ export async function acceptCall() {
   dismissRing();
   renderDock();
   await buildPeer();
-  for (const track of micStream.getAudioTracks()) pc.addTrack(track, micStream);
+  attachMicrophone();
   signal('accept');
   // The offer and its candidates may already be waiting; apply them in order.
   const queuedOffer = call.pendingOffer;
@@ -161,6 +156,28 @@ function micMessage(err) {
   if (n === 'NotFoundError' || n === 'OverconstrainedError') return 'No microphone was found on this device.';
   if (n === 'NotReadableError') return 'Another app is using your microphone.';
   return 'Could not start the microphone.';
+}
+
+async function getMicrophone() {
+  const constraints = {
+    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+    video: false,
+  };
+  try {
+    return await navigator.mediaDevices.getUserMedia(constraints);
+  } catch (err) {
+    if (err?.name !== 'OverconstrainedError' && err?.name !== 'NotReadableError') throw err;
+    return navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+  }
+}
+
+function attachMicrophone() {
+  if (!pc || !micStream) return;
+  for (const track of micStream.getAudioTracks()) {
+    track.enabled = !muted;
+    const sender = pc.getSenders().find(s => s.track === track);
+    if (!sender) pc.addTrack(track, micStream);
+  }
 }
 
 async function buildPeer() {
@@ -199,6 +216,7 @@ async function buildPeer() {
         startTick();
         ping('mention');
       }
+      attachMicrophone();
       renderDock();
     } else if (st === 'failed') {
       toast('Could not connect the call. A strict network may be blocking direct calls.', 'err');
@@ -218,13 +236,16 @@ async function applyOffer(desc) {
   const collision = desc.type === 'offer' && !ready;
   ignoreOffer = !polite && collision;
   if (ignoreOffer) return;
+  if (polite && collision && pc.signalingState !== 'stable') {
+    try { await pc.setLocalDescription({ type: 'rollback' }); } catch { /* browser handles the collision */ }
+  }
   answerPending = desc.type === 'answer';
   try {
     await pc.setRemoteDescription(desc);
   } finally { answerPending = false; }
   await flushIce();
   if (desc.type === 'offer') {
-    await pc.setLocalDescription();
+    await pc.setLocalDescription(await pc.createAnswer());
     signal('signal', { sdp: pc.localDescription.toJSON() });
   }
 }
@@ -284,7 +305,7 @@ export async function handleCallEvent(ev) {
     return;
   }
   if (action === 'rejected') {
-    toast(ev.reason === 'rate' ? 'Too many calls in a row. Wait a moment.' : 'You can only call friends or people in your chats.', 'err');
+    if (ev.reason !== 'rate') toast('You can only call friends or people in your chats.', 'err');
     teardown('rejected');
     return;
   }
@@ -320,21 +341,35 @@ export async function handleCallEvent(ev) {
 
 /* ── mute, deafen, screen share ──────────────────────────────────────── */
 
-export function toggleMute() {
-  if (!call) return false;
-  muted = !muted;
+function setMicMuted(next) {
+  muted = next;
   for (const t of micStream?.getAudioTracks() || []) t.enabled = !muted;
   signal('state', { muted, sharing: !!shareStream });
   renderDock();
+}
+
+export function toggleMute() {
+  if (!call) return false;
+  setMicMuted(!muted);
   return muted;
 }
 
 export function toggleDeafen() {
   if (!call) return false;
-  deafened = !deafened;
-  if (remoteAudio) remoteAudio.muted = deafened;
-  if (deafened && !muted) toggleMute();
-  else renderDock();
+  const next = !deafened;
+  if (next) {
+    mutedBeforeDeafen = muted;
+    deafened = true;
+    if (remoteAudio) remoteAudio.muted = true;
+    if (!muted) setMicMuted(true);
+    else renderDock();
+  } else {
+    deafened = false;
+    if (remoteAudio) remoteAudio.muted = false;
+    if (mutedBeforeDeafen === false && muted) setMicMuted(false);
+    else renderDock();
+    mutedBeforeDeafen = null;
+  }
   return deafened;
 }
 
@@ -391,7 +426,7 @@ function teardown() {
   try { micStream?.getTracks().forEach(t => t.stop()); } catch { /* gone */ }
   try { pc?.close(); } catch { /* gone */ }
   pc = null; micStream = null; shareStream = null; call = null;
-  pendingIce = []; outbox = []; muted = false; deafened = false;
+  pendingIce = []; outbox = []; muted = false; deafened = false; mutedBeforeDeafen = null;
   dismissRing();
   hideStage();
   dock?.remove(); dock = null;

@@ -138,7 +138,12 @@ export function fileSize(n) {
 /* ── API ─────────────────────────────────────────────────────────────── */
 
 export class ApiError extends Error {
-  constructor(message, status) { super(message); this.status = status; }
+  constructor(message, status) {
+    super(message);
+    this.status = status;
+    this.serverMessage = message;
+    this.rateLimited = status === 429;
+  }
 }
 
 export async function api(path, { method = 'GET', body, raw, headers = {}, auth = true } = {}) {
@@ -162,7 +167,8 @@ export async function api(path, { method = 'GET', body, raw, headers = {}, auth 
     if (res.status === 403 && data?.banned) {
       window.dispatchEvent(new CustomEvent('quasar:banned', { detail: data.banned }));
     }
-    throw new ApiError(data?.error || `Request failed (${res.status})`, res.status);
+    const message = res.status === 429 ? '' : (data?.error || `Request failed (${res.status})`);
+    throw new ApiError(message, res.status);
   }
   return data;
 }
@@ -174,7 +180,8 @@ export async function api(path, { method = 'GET', body, raw, headers = {}, auth 
 export const NITRO = {
   enabled: false, maxBytes: 8 * 1024 * 1024, partBytes: 4 * 1024 * 1024, quotaMb: 200,
   emojiPerRoom: 50, emojiAnywhere: false, bannerPicture: false, animatedAvatar: false,
-  nitroMaxBytes: 50 * 1024 * 1024, messageChars: 2000,
+  nitroMaxBytes: 50 * 1024 * 1024, profileMaxBytes: 50 * 1024 * 1024,
+  profileQuotaMb: 120, messageChars: 2000,
 };
 
 export async function loadNitro() {
@@ -183,6 +190,8 @@ export async function loadNitro() {
     NITRO.maxBytes = info.uploads?.maxBytes ?? NITRO.maxBytes;
     NITRO.partBytes = info.uploads?.partBytes ?? NITRO.partBytes;
     NITRO.quotaMb = info.uploads?.quotaMb ?? NITRO.quotaMb;
+    NITRO.profileMaxBytes = info.uploads?.profileMaxBytes ?? NITRO.profileMaxBytes;
+    NITRO.profileQuotaMb = info.uploads?.profileQuotaMb ?? NITRO.profileQuotaMb;
     NITRO.emojiPerRoom = info.emojiPerRoom ?? NITRO.emojiPerRoom;
     NITRO.messageChars = info.enabled ? (info.messageChars ?? 4000) : 2000;
     NITRO.enabled = info.enabled === true;
@@ -241,32 +250,41 @@ export async function refreshEmoji() {
  * into parts because Netlify caps one request at about 6 MB. The server joins
  * them, so a 50 MB video works the same as a 1 MB picture.
  */
-export async function uploadBlob(file, { room = null, onProgress = null } = {}) {
+export async function uploadBlob(file, { room = null, onProgress = null, purpose = 'file' } = {}) {
   const mime = file.type || 'application/octet-stream';
   const report = f => { if (onProgress) { try { onProgress(Math.min(1, f)); } catch { /* ignore */ } } };
+  const profile = purpose === 'profile';
+  const maxBytes = profile ? NITRO.profileMaxBytes : NITRO.maxBytes;
 
-  if (file.size > NITRO.maxBytes) {
-    throw new ApiError(`${file.name} is ${mb(file.size)} MB. Files max out at ${mb(NITRO.maxBytes)} MB.`, 413);
+  if (file.size > maxBytes) {
+    const what = profile ? 'Profile pictures and backgrounds' : 'Files';
+    throw new ApiError(`${file.name} is ${mb(file.size)} MB. ${what} max out at ${mb(maxBytes)} MB.`, 413);
+  }
+  if (profile && !mime.startsWith('image/')) {
+    throw new ApiError('Profile pictures and backgrounds must be images.', 415);
   }
 
   if (file.size <= NITRO.partBytes) {
-    const q = room ? `?room=${encodeURIComponent(room)}` : '';
+    const params = new URLSearchParams();
+    if (room) params.set('room', room);
+    if (profile) params.set('purpose', 'profile');
+    const q = params.size ? `?${params}` : '';
     const res = await api('/api/upload' + q, {
       method: 'POST', raw: file,
-      headers: { 'Content-Type': mime, 'X-Filename': encodeURIComponent(file.name) },
+      headers: { 'Content-Type': mime, 'X-Filename': encodeURIComponent(file.name), 'X-Upload-Purpose': purpose },
     });
     report(1);
     return res;
   }
 
   const start = await api('/api/upload/start', {
-    method: 'POST', body: { filename: file.name, mime, size: file.size, room },
+    method: 'POST', body: { filename: file.name, mime, size: file.size, room, purpose },
   });
   try {
     for (let i = 0; i < start.parts; i++) {
       const chunk = file.slice(i * start.partSize, Math.min(file.size, (i + 1) * start.partSize));
       await api(`/api/upload/part?id=${start.uploadId}&index=${i}`, {
-        method: 'POST', raw: chunk, headers: { 'Content-Type': 'application/octet-stream' },
+        method: 'POST', raw: chunk, headers: { 'Content-Type': 'application/octet-stream', 'X-Upload-Purpose': purpose },
       });
       report((i + 1) / start.parts);
     }
@@ -373,11 +391,14 @@ export function probeImage(url, timeoutMs = 20000) {
  *  - If it cannot be decoded at all, we say so instead of uploading a file
  *    that would never display.
  */
-export async function prepareImage(file, { maxEdge = 2048 } = {}) {
+export async function prepareImage(file, { maxEdge = 2048, maxBytes = 8 * 1024 * 1024, strictMaxBytes = false } = {}) {
   const type = (file.type || '').toLowerCase();
+  if (strictMaxBytes && file.size > maxBytes) {
+    throw new ApiError(`${file.name} is ${mb(file.size)} MB. Images max out at ${mb(maxBytes)} MB.`, 413);
+  }
   if (type === 'image/gif') return file;
   const accepted = ['image/png', 'image/jpeg', 'image/webp', 'image/avif'];
-  if (accepted.includes(type) && file.size <= 8 * 1024 * 1024) return file;
+  if (accepted.includes(type) && file.size <= maxBytes) return file;
 
   let bitmap = null;
   try {
@@ -456,6 +477,7 @@ export function avatarNode(entity, cls = 'ci-avatar', presence = null) {
 /* ── toasts ──────────────────────────────────────────────────────────── */
 
 export function toast(message, kind = '') {
+  if (!message) return;
   const node = el('div', { class: 'toast ' + kind, text: message });
   $('#toasts').append(node);
   setTimeout(() => {

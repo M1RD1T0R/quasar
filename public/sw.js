@@ -10,7 +10,7 @@
  *    cache, and the old one is deleted. It also means opening the app twice
  *    costs the site owner nothing the second time.
  */
-const VERSION = 'quasar-fc7f79efb02d';
+const VERSION = 'quasar-41a58b9f6a67';
 const SHELL = [
   '/',
   '/styles.css',
@@ -98,7 +98,7 @@ self.addEventListener('push', event => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; }
   catch { data = { title: 'QUASAR', body: event.data ? event.data.text() : '' }; }
-  const title = data.title || 'QUASAR';
+  const title = 'QUASAR';
   const mention = data.mention === true;
   event.waitUntil((async () => {
     // Group per conversation: a busy chat updates one notification instead of

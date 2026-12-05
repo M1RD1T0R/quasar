@@ -432,6 +432,8 @@ OPTIONAL SETTINGS (all have working defaults)
   BASE_UPLOAD_MB        8           everyone else's per-file cap
   UPLOAD_QUOTA_MB       500         Nitro storage per account
   BASE_QUOTA_MB         200         everyone else's storage
+  PROFILE_UPLOAD_MB     50          profile picture/banner per-file cap
+  PROFILE_QUOTA_MB      120         profile picture/banner storage per account
   EMOJI_PER_ROOM        200         Nitro emoji per chat
   SESSION_DAYS          365         how long a sign-in lasts
   FREE_NITRO            off         "on" gives Nitro to everyone
