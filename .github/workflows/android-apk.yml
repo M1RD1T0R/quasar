@@ -147,7 +147,7 @@ jobs:
           mkdir -p ../dist
           cp app-release-signed.apk ../dist/app-release-signed.apk
           cp app-release-bundle.aab ../dist/app-release-bundle.aab
-          FINGERPRINT="$(keytool -list -v -keystore android.keystore -alias "$KEY_ALIAS" | sed -n 's/^[[:space:]]*SHA256: //p' | head -n 1 | tr -d '[:space:]' | tr '[:lower:]' '[:upper:]')"
+          FINGERPRINT="$(keytool -list -v -keystore android.keystore -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" | sed -n 's/^[[:space:]]*SHA256: //p' | head -n 1 | tr -d '[:space:]' | tr '[:lower:]' '[:upper:]')"
           EXPECTED="$(tr -d '[:space:]' < expected-signing-fingerprint.txt | tr '[:lower:]' '[:upper:]')"
           test -n "$FINGERPRINT" || { echo "could not read the signing fingerprint" >&2; exit 1; }
           test "$FINGERPRINT" = "$EXPECTED" || { echo "signing fingerprint $FINGERPRINT does not match android/expected-signing-fingerprint.txt ($EXPECTED)" >&2; exit 1; }
