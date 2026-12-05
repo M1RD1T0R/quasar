@@ -1,0 +1,35 @@
+# ── QUASAR on Netlify ───────────────────────────────────────────────────────
+# Default deployment: Netlify Server (long-running Node process, WebSockets).
+# Static files in public/ are served by Netlify's CDN; everything under /api
+# and /ws is handled by the server in netlify/server/index.mjs.
+
+[build]
+  publish = "public"
+  command = "npm run build"
+
+[build.environment]
+  # Netlify Server requires Node 24 or later.
+  NODE_VERSION = "24"
+
+[server]
+  # "fra" = EU (Frankfurt). Use "cmh" for US East (Ohio).
+  region = "fra"
+  size = "small"
+
+# NOTE: no catch-all SPA rewrite here on purpose. Netlify applies redirect rules
+# before functions and the server, so a "/* -> /index.html" rule would swallow
+# /api and /ws. The app is a single page served at "/" and needs no fallback.
+
+[[headers]]
+  for = "/api/*"
+  [headers.values]
+    Cache-Control = "no-store"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "same-origin"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "SAMEORIGIN"
+    Referrer-Policy = "same-origin"

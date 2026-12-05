@@ -1,0 +1,19 @@
+# Never commit signing material.
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+signing-key-info.txt
+SECRETS-SETUP.txt
+
+# The generated Android project is build output, not source.
+app/
+build/
+.gradle/
+local.properties
+manifest-checksum.txt
+app-release-*.apk
+app-release-*.aab
+*.apk
+*.aab

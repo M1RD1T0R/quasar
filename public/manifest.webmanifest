@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "QUASAR — chat with friends",
+  "short_name": "QUASAR",
+  "description": "Real-time chat with your friends. Accounts, groups, threads, reactions, polls and file sharing.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui", "browser"],
+  "orientation": "any",
+  "background_color": "#0a0a12",
+  "theme_color": "#0a0a12",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["social", "communication"],
+  "prefer_related_applications": false,
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Friends", "short_name": "Friends", "url": "/#/friends" },
+    { "name": "Saved messages", "short_name": "Saved", "url": "/#/saved" }
+  ]
+}

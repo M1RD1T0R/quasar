@@ -1,0 +1,204 @@
+name: Android APK
+
+# Builds the QUASAR Android app (a Trusted Web Activity) in the cloud.
+# Free and unlimited on public repositories with standard GitHub-hosted runners.
+#
+# Run it from the Actions tab: "Android APK" -> "Run workflow".
+#
+# SIGNING
+#   Add these three repository secrets to produce an APK signed with the
+#   existing QUASAR key (the one already installed on the phone):
+#     ANDROID_KEYSTORE_BASE64    the signing.keystore file, base64 encoded
+#     ANDROID_KEYSTORE_PASSWORD  the key store password
+#     ANDROID_KEY_PASSWORD       the key password
+#
+#   Without them the workflow still builds, but unsigned, and says so loudly.
+#   An unsigned APK cannot be installed over the existing app.
+#
+#   The keystore is never uploaded as an artifact and never committed.
+#
+# NOTE: Bubblewrap downloads the launcher icons from the live site, so the
+#       host in android/twa-manifest.json must be reachable when this runs.
+
+on:
+  workflow_dispatch:
+    inputs:
+      skip_pwa_validation:
+        description: 'Skip the PWA quality check (faster; use if the host is asleep)'
+        type: boolean
+        default: true
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    env:
+      BUBBLEWRAP_VERSION: '1.27.0'
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Set up JDK 17
+        # Bubblewrap's JdkHelper rejects anything that is not Java 17.
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up the Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools build-tools;34.0.0 platforms;android-34'
+
+      - name: Install project dependencies
+        run: npm ci
+
+      - name: Build the web app
+        run: npm run build
+
+      - name: Install Bubblewrap
+        run: npm install -g "@bubblewrap/cli@$BUBBLEWRAP_VERSION"
+
+      - name: Point Bubblewrap at the JDK and the SDK
+        # Without this file Bubblewrap stops and asks questions, which hangs CI.
+        run: |
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          mkdir -p "$HOME/.bubblewrap"
+          printf '{\n  "jdkPath": "%s",\n  "androidSdkPath": "%s"\n}\n' \
+            "$JAVA_HOME" "$SDK" > "$HOME/.bubblewrap/config.json"
+          cat "$HOME/.bubblewrap/config.json"
+          bubblewrap doctor
+
+      - name: Restore the signing key
+        id: key
+        working-directory: android
+        env:
+          KS_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KS_BASE64" ]; then
+            printf '%s' "$KS_BASE64" | base64 -d > android.keystore
+            chmod 600 android.keystore
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "Signing key restored from secrets."
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::No ANDROID_KEYSTORE_BASE64 secret. Building an UNSIGNED APK."
+          fi
+
+      - name: Generate the Android project
+        working-directory: android
+        # --skipVersionUpgrade keeps the version in the manifest and avoids a prompt.
+        run: bubblewrap update --skipVersionUpgrade --manifest=./twa-manifest.json
+
+      - name: Build the APK and the app bundle
+        working-directory: android
+        env:
+          BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          BUBBLEWRAP_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          FLAGS=""
+          if [ "${{ inputs.skip_pwa_validation }}" != "false" ]; then
+            FLAGS="$FLAGS --skipPwaValidation"
+          fi
+          if [ "${{ steps.key.outputs.signed }}" != "true" ]; then
+            FLAGS="$FLAGS --skipSigning"
+          fi
+          bubblewrap build $FLAGS --manifest=./twa-manifest.json
+
+      - name: Collect the build outputs
+        run: |
+          mkdir -p dist-android
+          found=0
+          for name in app-release-signed.apk app-release-unsigned-aligned.apk app-release-bundle.aab app-release.aab; do
+            while IFS= read -r f; do
+              cp "$f" "dist-android/$(basename "$f")"
+              echo "found $f"
+              found=1
+            done < <(find . -name "$name" -not -path './node_modules/*' -not -path './dist-android/*')
+          done
+          if [ -f dist-android/app-release-signed.apk ]; then
+            cp dist-android/app-release-signed.apk dist-android/QUASAR.apk
+          fi
+          if [ "$found" = "0" ]; then
+            echo "::error::No APK or bundle was produced."
+            exit 1
+          fi
+          ls -lh dist-android
+
+      - name: Check the signing fingerprint
+        if: steps.key.outputs.signed == 'true'
+        run: |
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          APKSIGNER="$(find "$SDK/build-tools" -name apksigner | sort | tail -1)"
+          ACTUAL="$("$APKSIGNER" verify --print-certs dist-android/QUASAR.apk \
+            | grep -i 'SHA-256 digest' | head -1 | sed 's/.*: //' | tr -d ' \r')"
+          EXPECTED="$(tr -d ' \r\n' < android/expected-signing-fingerprint.txt)"
+          echo "expected: $EXPECTED"
+          echo "actual  : $ACTUAL"
+          {
+            echo "### Signing fingerprint"
+            echo '```'
+            echo "expected: $EXPECTED"
+            echo "actual  : $ACTUAL"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$(echo "$ACTUAL" | tr 'a-f' 'A-F')" != "$(echo "$EXPECTED" | tr 'a-f' 'A-F')" ]; then
+            echo "::warning::Signed with a DIFFERENT key than the installed app. It will not update in place, and the address bar stays visible until assetlinks.json lists the new fingerprint."
+          else
+            echo "Fingerprint matches the installed app."
+          fi
+
+      - name: Generate assetlinks.json
+        working-directory: android
+        run: |
+          bubblewrap fingerprint generateAssetLinks \
+            --manifest=./twa-manifest.json --output=../dist-android/assetlinks.json || true
+          if [ -f ../dist-android/assetlinks.json ]; then
+            echo "Serve this at https://YOUR-HOST/.well-known/assetlinks.json"
+            cat ../dist-android/assetlinks.json
+          fi
+
+      - name: Remove the signing key from the runner
+        if: always()
+        run: rm -f android/android.keystore
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: QUASAR-android
+          path: dist-android/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Write the summary
+        if: always()
+        run: |
+          {
+            echo "## QUASAR Android build"
+            echo ""
+            if [ "${{ steps.key.outputs.signed }}" = "true" ]; then
+              echo "Signed with the repository key."
+            else
+              echo "**Unsigned.** Add the three ANDROID_* secrets to get an installable update."
+            fi
+            echo ""
+            echo "Download **QUASAR-android** from the Artifacts section below, then install \`QUASAR.apk\`."
+          } >> "$GITHUB_STEP_SUMMARY"

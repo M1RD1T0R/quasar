@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>QUASAR</title>
+<meta name="description" content="QUASAR — real-time chat with your friends. Accounts, threads, reactions and more.">
+<meta name="theme-color" content="#0a0a12">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%238b5cf6'/%3E%3Cstop offset='1' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='16' cy='16' r='13' fill='url(%23g)'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%230a0a12'/%3E%3C/svg%3E">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="QUASAR">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<!-- ── auth ─────────────────────────────────────────────────────────── -->
+<div id="auth" class="auth-screen">
+  <div class="stars" aria-hidden="true"></div>
+  <div class="auth-card">
+    <div class="auth-brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48" width="46" height="46">
+          <defs><linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#22d3ee"/>
+          </linearGradient></defs>
+          <ellipse cx="24" cy="24" rx="21" ry="8" fill="none" stroke="url(#bg1)" stroke-width="2.5" opacity=".55" transform="rotate(-24 24 24)"/>
+          <circle cx="24" cy="24" r="11" fill="url(#bg1)"/>
+          <circle cx="24" cy="24" r="4.5" fill="#0a0a12"/>
+        </svg>
+      </div>
+      <div>
+        <h1>QUASAR</h1>
+        <p class="auth-tag">Your account keeps every conversation.</p>
+      </div>
+    </div>
+
+    <div class="auth-tabs" role="tablist">
+      <button id="tabLogin" class="auth-tab active" role="tab" aria-selected="true">Sign in</button>
+      <button id="tabSignup" class="auth-tab" role="tab" aria-selected="false">Create account</button>
+    </div>
+
+    <form id="authForm" novalidate>
+      <label class="field">
+        <span class="field-label">Username</span>
+        <input id="authUsername" type="text" autocomplete="username" placeholder="e.g. nova_r" spellcheck="false" required>
+        <span class="field-hint">3–20 characters. Letters, numbers and underscores.</span>
+      </label>
+      <label class="field">
+        <span class="field-label">Password</span>
+        <span class="pw-wrap">
+          <input id="authPassword" type="password" autocomplete="current-password" placeholder="At least 8 characters" required>
+          <button type="button" id="authEye" class="eye" aria-label="Show password"></button>
+        </span>
+      </label>
+      <div id="signupOnly" class="hidden">
+        <label class="field">
+          <span class="field-label">Display name <em>optional</em></span>
+          <input id="authDisplay" type="text" placeholder="What friends see, e.g. Nova">
+        </label>
+        <div class="field">
+          <span class="field-label">Your avatar</span>
+          <div class="avatar-picker">
+            <div id="authAvatarPreview" class="avatar-preview"></div>
+            <div id="authColors" class="swatches"></div>
+          </div>
+          <div id="authEmojis" class="emoji-row"></div>
+        </div>
+        <label class="field hidden" id="inviteField">
+          <span class="field-label">Invite code</span>
+          <input id="authInvite" type="text" placeholder="Ask the owner for this">
+        </label>
+      </div>
+      <p id="authError" class="auth-error hidden" role="alert"></p>
+      <button id="authSubmit" type="submit" class="btn-primary btn-block">Sign in</button>
+    </form>
+
+    <div class="auth-foot">
+      <span>One account, all your chats, any device.</span>
+      <button type="button" id="authTheme" class="link-btn">Toggle theme</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── app ──────────────────────────────────────────────────────────── -->
+<div id="app" class="app hidden">
+
+  <nav class="rail" aria-label="Main">
+    <button class="rail-btn rail-logo" id="railHome" title="Home" aria-label="Home">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+        <defs><linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>
+        <ellipse cx="16" cy="16" rx="14" ry="5.5" fill="none" stroke="url(#bg2)" stroke-width="2" opacity=".6" transform="rotate(-24 16 16)"/>
+        <circle cx="16" cy="16" r="7.5" fill="url(#bg2)"/><circle cx="16" cy="16" r="3" fill="#0a0a12"/>
+      </svg>
+    </button>
+    <div class="rail-sep"></div>
+    <button class="rail-btn" id="railFriends" title="Friends" aria-label="Friends">
+      <svg viewBox="0 0 24 24" width="21" height="21"><path fill="currentColor" d="M16 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3m-8 0c1.66 0 3-1.34 3-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3m0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5m8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5"/></svg>
+      <span class="rail-badge hidden" id="friendsBadge">0</span>
+    </button>
+    <button class="rail-btn" id="railBookmarks" title="Saved messages" aria-label="Saved messages">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M17 3H7a2 2 0 0 0-2 2v16l7-3 7 3V5a2 2 0 0 0-2-2"/></svg>
+    </button>
+    <button class="rail-btn" id="railSearch" title="Search  Ctrl+K" aria-label="Search">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14"/></svg>
+    </button>
+    <div class="rail-sep"></div>
+    <div id="railRooms" class="rail-rooms"></div>
+    <button class="rail-btn rail-add" id="railNewRoom" title="Create a group" aria-label="Create a group">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg>
+    </button>
+    <div class="rail-spacer"></div>
+    <button class="rail-btn" id="railSettings" title="Settings" aria-label="Settings">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M19.14 12.94a7.1 7.1 0 0 0 0-1.88l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7 7 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 0 0-.6.22L2.27 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.1 7.1 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.6.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.04.24.25.42.5.42h3.84c.25 0 .46-.18.5-.42l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.09.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64zM12 15.6A3.6 3.6 0 1 1 15.6 12 3.6 3.6 0 0 1 12 15.6"/></svg>
+    </button>
+    <button class="rail-me" id="railMe" title="Your profile" aria-label="Your profile"></button>
+  </nav>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-head">
+      <button class="quick-switch" id="quickSwitchBtn">
+        <span>Find or start a conversation</span><kbd>Ctrl K</kbd>
+      </button>
+    </div>
+    <div class="sidebar-nav">
+      <button class="side-link" id="sideFriends">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M16 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3m-8 0c1.66 0 3-1.34 3-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3m0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5m8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5"/></svg>
+        <span>Friends</span><span class="side-count hidden" id="sideFriendsCount">0</span>
+      </button>
+      <button class="side-link" id="sideSaved">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M17 3H7a2 2 0 0 0-2 2v16l7-3 7 3V5a2 2 0 0 0-2-2"/></svg>
+        <span>Saved</span>
+      </button>
+    </div>
+    <div class="sidebar-section">
+      <span class="section-title">Direct messages</span>
+      <button class="section-add" id="newDmBtn" title="New message" aria-label="New message">+</button>
+    </div>
+    <div id="dmList" class="chat-list"></div>
+    <div class="sidebar-section">
+      <span class="section-title">Groups</span>
+      <button class="section-add" id="newGroupBtn" title="Create group" aria-label="Create group">+</button>
+    </div>
+    <div id="groupList" class="chat-list"></div>
+    <div class="sidebar-empty hidden" id="sidebarEmpty">
+      <p>No conversations yet.</p>
+      <button class="btn-ghost" id="emptyJoinBtn">Join a group</button>
+    </div>
+    <div class="me-bar" id="meBar">
+      <button class="me-avatar" id="meAvatar" aria-label="Your profile"></button>
+      <div class="me-text">
+        <strong id="meName"></strong><span id="meOwnerTag" class="me-owner-tag"></span>
+        <span id="meStatus" class="me-status"></span>
+      </div>
+      <button class="icon-btn" id="meStatusBtn" title="Set status" aria-label="Set status"></button>
+      <button class="icon-btn" id="meSettings" title="Settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24" width="17" height="17"><path fill="currentColor" d="M19.14 12.94a7.1 7.1 0 0 0 0-1.88l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7 7 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 0 0-.6.22L2.27 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.1 7.1 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.6.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.04.24.25.42.5.42h3.84c.25 0 .46-.18.5-.42l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.09.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64zM12 15.6A3.6 3.6 0 1 1 15.6 12 3.6 3.6 0 0 1 12 15.6"/></svg>
+      </button>
+    </div>
+  </aside>
+
+  <main class="main" id="main">
+
+    <!-- friends view -->
+    <section id="viewFriends" class="view hidden">
+      <header class="view-head">
+        <button class="icon-btn only-mobile" id="friendsMenu" aria-label="Open chats">☰</button>
+        <h2>Friends</h2>
+        <div class="friend-tabs" id="friendTabs">
+          <button data-tab="online" class="ftab active">Online</button>
+          <button data-tab="all" class="ftab">All</button>
+          <button data-tab="pending" class="ftab">Pending <span id="pendingCount" class="pill hidden">0</span></button>
+          <button data-tab="blocked" class="ftab">Blocked</button>
+          <button data-tab="add" class="ftab ftab-add">Add friend</button>
+        </div>
+      </header>
+      <div class="view-body" id="friendsBody"></div>
+    </section>
+
+    <!-- saved view -->
+    <section id="viewSaved" class="view hidden">
+      <header class="view-head"><button class="icon-btn only-mobile" id="savedMenu" aria-label="Open chats">☰</button><h2>Saved messages</h2></header>
+      <div class="view-body" id="savedBody"></div>
+    </section>
+
+    <!-- chat view -->
+    <section id="viewChat" class="view hidden">
+      <header class="chat-head">
+        <button class="icon-btn only-mobile" id="chatMenu" aria-label="Open chats">☰</button>
+        <div class="chat-avatar" id="chatAvatar"></div>
+        <div class="chat-title">
+          <h2 id="chatName"></h2>
+          <span id="chatTopic" class="chat-topic"></span>
+        </div>
+        <div class="chat-head-actions">
+          <span id="connState" class="conn-state" title="Connection"></span>
+          <button class="icon-btn call-head-btn hidden" id="btnCall" title="Start a voice call" aria-label="Start a voice call">
+            <svg viewBox="0 0 24 24" width="19" height="19"><path fill="currentColor" d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.02-.24c1.12.37 2.33.57 3.57.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.24.2 2.45.57 3.57a1 1 0 0 1-.25 1.02z"/></svg>
+          </button>
+          <button class="icon-btn" id="btnThreads" title="Threads" aria-label="Threads">
+            <svg viewBox="0 0 24 24" width="19" height="19"><path fill="currentColor" d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2M7 9h10v2H7zm0-3h10v2H7zm0 6h7v2H7z"/></svg>
+          </button>
+          <button class="icon-btn" id="btnPins" title="Pinned messages" aria-label="Pinned messages">
+            <svg viewBox="0 0 24 24" width="19" height="19"><path fill="currentColor" d="M16 9V4h1a1 1 0 0 0 0-2H7a1 1 0 0 0 0 2h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3"/></svg>
+            <span class="btn-count hidden" id="pinCount">0</span>
+          </button>
+          <button class="icon-btn" id="btnSearchRoom" title="Search this chat" aria-label="Search this chat">
+            <svg viewBox="0 0 24 24" width="19" height="19"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14"/></svg>
+          </button>
+          <button class="icon-btn" id="btnMembers" title="Members" aria-label="Members">
+            <svg viewBox="0 0 24 24" width="19" height="19"><path fill="currentColor" d="M16 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3m-8 0c1.66 0 3-1.34 3-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3m0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5m8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5"/></svg>
+          </button>
+          <button class="btn-accent" id="btnInvite">Invite</button>
+          <button class="icon-btn" id="btnRoomSettings" title="Chat settings" aria-label="Chat settings">
+            <svg viewBox="0 0 24 24" width="19" height="19"><path fill="currentColor" d="M12 8a4 4 0 1 0 4 4 4 4 0 0 0-4-4m8.94 3a8.9 8.9 0 0 0-.14-1l2-1.55-2-3.46-2.35.94a9 9 0 0 0-1.73-1l-.36-2.5h-4l-.36 2.5a9 9 0 0 0-1.73 1l-2.35-.94-2 3.46L4 10a8.9 8.9 0 0 0 0 2l-2 1.55 2 3.46 2.35-.94a9 9 0 0 0 1.73 1l.36 2.5h4l.36-2.5a9 9 0 0 0 1.73-1l2.35.94 2-3.46L20.94 12z"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="chat-body">
+        <div class="stream-col">
+          <div id="pinnedBar" class="pinned-bar hidden"></div>
+          <div class="stream" id="stream">
+            <button id="loadOlder" class="load-older hidden">Load earlier messages</button>
+            <div id="welcome" class="welcome hidden"></div>
+            <div id="messages" class="messages" role="log" aria-live="polite"></div>
+            <div id="typing" class="typing-bar"></div>
+          </div>
+          <button id="jumpBottom" class="jump-bottom hidden" aria-label="Jump to latest">↓ <span id="jumpCount"></span></button>
+
+          <div class="composer-wrap">
+            <div id="replyBar" class="reply-bar hidden">
+              <span>Replying to <strong id="replyName"></strong></span>
+              <button class="icon-btn" id="replyCancel" aria-label="Cancel reply">✕</button>
+            </div>
+            <div id="uploadBar" class="upload-bar hidden"></div>
+            <div id="timeoutBar" class="timeout-bar hidden"></div>
+            <div class="composer" id="composer">
+              <button class="icon-btn" id="attachBtn" title="Attach a file" aria-label="Attach a file">
+                <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M16.5 6v11.5a4 4 0 0 1-8 0V5a2.5 2.5 0 0 1 5 0v10.5a1.5 1.5 0 0 1-3 0V6H9v9.5a3 3 0 0 0 6 0V5a4 4 0 0 0-8 0v12.5a5.5 5.5 0 0 0 11 0V6z"/></svg>
+              </button>
+              <textarea id="input" rows="1" placeholder="Message…" maxlength="4000" aria-label="Message"></textarea>
+              <button class="icon-btn" id="pollBtn" title="Create a poll" aria-label="Create a poll">
+                <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg>
+              </button>
+              <button class="icon-btn" id="emojiBtn" title="Emoji" aria-label="Emoji">
+                <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2m-3.5 6A1.5 1.5 0 1 1 7 9.5 1.5 1.5 0 0 1 8.5 8m7 0A1.5 1.5 0 1 1 14 9.5 1.5 1.5 0 0 1 15.5 8M12 17.5a5.5 5.5 0 0 1-5-3.2h10a5.5 5.5 0 0 1-5 3.2"/></svg>
+              </button>
+              <button class="send-btn" id="sendBtn" aria-label="Send">
+                <svg viewBox="0 0 24 24" width="19" height="19"><path fill="currentColor" d="M3 20.5v-6l8-2.5-8-2.5v-6l19 8.5z"/></svg>
+              </button>
+            </div>
+            <div class="composer-hint">
+              <span><kbd>Enter</kbd> send · <kbd>Shift Enter</kbd> new line · <kbd>**bold**</kbd> <kbd>*italic*</kbd> <kbd>||spoiler||</kbd> <kbd>`code`</kbd></span>
+              <span id="charCount"></span>
+            </div>
+          </div>
+        </div>
+
+        <aside class="right-panel hidden" id="rightPanel">
+          <div class="rp-head">
+            <strong id="rpTitle">Members</strong>
+            <button class="icon-btn" id="rpClose" aria-label="Close panel">✕</button>
+          </div>
+          <div class="rp-body" id="rpBody"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- empty state -->
+    <section id="viewEmpty" class="view">
+      <header class="view-head home-head">
+        <button class="icon-btn only-mobile" id="emptyMenu" aria-label="Open chats">☰</button>
+        <h2>Messages</h2>
+        <div class="home-head-actions">
+          <button class="home-add-btn" id="homeAddFriend">
+            <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4m-9-2V7H4v3H1v2h3v3h2v-3h3v-2zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4"/></svg>
+            <span>Add friend</span>
+          </button>
+          <button class="icon-btn home-new-btn" id="homeNew" title="New message or group" aria-label="New message or group">+</button>
+        </div>
+      </header>
+      <div class="home-body" id="homeBody">
+        <div id="homeDynamic"></div>
+        <div class="empty-state home-welcome" id="homeWelcome">
+          <div class="empty-orb"></div>
+          <h2>Welcome to QUASAR</h2>
+          <p>Add a friend or make a group and it will show up here, like a messages list.</p>
+          <div class="empty-actions">
+            <button class="btn-primary" id="emptyAddFriend">Add a friend</button>
+            <button class="btn-ghost" id="emptyCreateGroup">Create a group</button>
+            <button class="btn-ghost" id="emptyJoinGroup">Join with a code</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<input type="file" id="fileInput" class="hidden" multiple>
+<div id="modalRoot"></div>
+<div id="ctxMenu" class="ctx-menu hidden" role="menu"></div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<div id="lightbox" class="lightbox hidden" role="dialog" aria-label="Image viewer"></div>
+<div id="emojiPicker" class="emoji-picker hidden"></div>
+<div id="quickSwitcher" class="qs hidden" role="dialog" aria-label="Quick switcher"></div>
+<div id="dragOverlay" class="drag-overlay hidden"><div>Drop files to attach</div></div>
+
+<script type="module" src="/js/main.js"></script>
+</body>
+</html>

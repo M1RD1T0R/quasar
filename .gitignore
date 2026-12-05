@@ -1,0 +1,23 @@
+node_modules/
+.env
+.env.*
+data/
+.netlify/
+.DS_Store
+*.log
+test/screenshots/
+
+# Signing material — never commit
+*.keystore
+*.jks
+*.p12
+*.pfx
+signing-key-info.txt
+SECRETS-SETUP.txt
+
+# Android build output
+dist-android/
+android/app/
+android/build/
+android/.gradle/
+android/manifest-checksum.txt

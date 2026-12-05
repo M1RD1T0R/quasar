@@ -1,0 +1,455 @@
+================================================================
+  QUASAR 3.2 — what's new, and how to publish it
+================================================================
+
+WHAT'S NEW IN THIS DROP
+-----------------------
+1. PICTURES STAY IN THEIR CIRCLE
+   Uploaded profile photos no longer spill over the friends,
+   members, pending, online and offline lists. Every avatar — home
+   screen, friends list, member panel, messages, your own bar — now
+   crops the picture into its circle, however tall the photo is.
+
+2. DOUBLE-TAP TO REACT
+   Tap a message twice on your phone (or double-click it on a
+   computer) and a green checkmark pops onto it, like Discord.
+   Tap the little checkmark chip to take it back off.
+
+3. NOTIFICATIONS, DONE PROPERLY
+   Right after you create an account the app asks by itself:
+   "Stay in the loop" > Turn on notifications. One tap and it is on.
+   After that: the sender's photo is the notification picture,
+   messages from one chat group together with a count, mentions stay
+   on screen until you deal with them, every notification has Open
+   and Mark as read, and the app icon shows an unread badge.
+   Do not disturb is respected. Settings > Notifications turns it
+   all off again whenever you want.
+   Your existing account gets the same question the first time you
+   open this version, so you do not have to go looking for it.
+   (iPhone: add QUASAR to your Home Screen first, then turn it on.)
+
+4. CALLS AND SCREEN SHARING
+   Open a private chat and tap the phone icon in the top bar — or
+   the green phone button next to a friend in the friends list, or
+   Call on their profile. Their phone rings; they tap Answer.
+   During the call: mute (microphone), deafen (headphones), share
+   your screen (the monitor button) and hang up (the red X).
+   Screen sharing is a computer thing: on your PC you can share the
+   whole screen, one window or a browser tab, and your friend sees
+   it live — on their phone too.
+   Calls go straight between the two of you. They never pass
+   through the site, so they cost no credits and nothing is recorded.
+
+5. THE COMPUTER VERSION
+   Same site, same account, same features. On a PC you get the
+   conversation list, the chat and the member list side by side,
+   Ctrl+K to jump to any chat, Alt+Up/Down to walk the list,
+   Esc to close things, right-click for message actions, and
+   Settings > Desktop app > "Install QUASAR on this computer" to
+   give it its own window and taskbar icon.
+
+Nothing to configure for any of this. No new keys.
+
+
+PUBLISH THIS UPDATE (one step, on your phone)
+---------------------------------------------
+Netlify > your QUASAR site > Deploys > "Drop new files"
+Drop THIS ZIP straight in. Do not unzip it. Do not tap
+"Trigger deploy" — that rebuilds the OLD files.
+
+Wait for the green tick, then open your site and sign in.
+Nothing else to set up. No keys, no tokens, no passwords to paste.
+
+
+DOES IT NEED KEYS OR TOKENS?
+----------------------------
+No. Netlify hands the database and file storage to the app itself:
+
+  Postgres ....... injected automatically (@netlify/database)
+  File storage ... Netlify Blobs, permanent
+  Passwords ...... Node's built-in scrypt, no outside service
+  Sign-ins ....... random tokens the app makes at signup
+  Notifications .. the app makes its own push keys on first use
+
+The one optional value is INVITE_CODE — a password YOU invent to
+stop strangers making accounts. Site configuration > Environment
+variables. Leave it unset for open signup.
+
+
+================================================================
+  IF NETLIFY PAUSED THE SITE ("USAGE EXCEEDED")
+================================================================
+Netlify's free plan gives you a monthly allowance of credits. Every
+page load, every message check and every file download spends a
+little. When the allowance hits zero, Netlify pauses the whole site
+until the next billing period. NOTHING IS DELETED — your accounts,
+chats and photos are all still in the database, and the site comes
+back on its own when the allowance refills.
+
+The date is on the Usage & Billing page, next to "Billing period".
+
+WHY IT RAN OUT, AND WHAT CHANGED
+--------------------------------
+The old version was chatty. It kept asking the server "anything
+new?" every 2 seconds when it could not hold a live connection, and
+every 20 seconds even when it could. It kept doing that with the app
+in the background, and it re-downloaded the whole app every time you
+opened it. Left open on a phone, that is hundreds of thousands of
+requests a month for no reason.
+
+This version is quiet:
+
+  - When the app is out of sight it makes NO requests at all. Push
+    notifications cover that case now — that is what they are for.
+  - Coming back to the app catches up once, immediately.
+  - With a live connection it does not poll at all.
+  - If it has to poll, it starts at 4 seconds and slows to 30 when
+    the chat is quiet, instead of hammering every 2.
+  - Failed reconnects back off up to a minute instead of retrying
+    every 5 seconds for ever.
+  - The background "anything new?" check went from 20s to 60s, and
+    is skipped entirely when the live connection is up.
+  - The app's own files are now stored on your phone after the first
+    open, so opening it again downloads nothing. A new update still
+    arrives immediately: the build stamps the files with a fingerprint
+    and the phone throws the old copy away when it changes.
+
+Measured: 3 checks in 20 seconds where the old build did 10, zero
+when the app is in the background, zero when the connection is live.
+
+None of this makes the chat slower to use. Messages still arrive
+instantly on a live connection, and the moment you open the app it
+catches up.
+
+
+================================================================
+  MOVING TO A NEW NETLIFY PROJECT WITHOUT LOSING YOUR CHATS
+================================================================
+Read this BEFORE renaming or moving anything.
+
+A new Netlify project gets a brand new, EMPTY database. If you just
+upload this zip there, QUASAR starts fresh: no accounts, no chat
+history, no badges, no bans. The old ones still exist, but on the
+old project's database.
+
+You can point the new project at the SAME database and keep
+everything. Two rules:
+
+  1. DO NOT DELETE the old project. Its database lives with it.
+     Rename it, leave it in place, and keep it.
+  2. Copy the old database's connection string across.
+
+HOW, ON A PHONE
+---------------
+1. Old project > Database. Tap the branch called "main" (or
+   "production"), then scroll to the BOTTOM of that branch's page.
+   "Copy connection string" is down there, below the settings.
+   Paste it into your Notes app so it is safe. It is one long line
+   starting with postgres:// and contains a password: never post it
+   in a chat or a screenshot, and never send it to anyone.
+   Do NOT tap "Delete database" — that erases everything.
+2. Rename the old project (Site configuration > General > Site
+   name) so the address you want is free. Do not delete it.
+3. Make the new project and upload this zip with "Drop new files".
+4. New project > Site configuration > Environment variables > Add:
+       Key    QUASAR_DB_URL
+       Value  the connection string you copied
+   Include the Functions scope, both value boxes.
+5. Publish the zip again with "Drop new files" so the variable is
+   picked up.
+6. Open  https://YOUR-SITE.netlify.app/api/health
+   You want "db":"connected" and "sources" to show
+   "QUASAR_DB_URL": true. Then sign in with your usual username and
+   password — your chats are there.
+
+IF IT SAYS relation "users" DOES NOT EXIST
+------------------------------------------
+That means the tables were never built in the database you pointed
+at. Two causes, both fixed in this version:
+
+  - Netlify flattens the server into one folder and only ships files
+    it can trace through imports. Plain .sql files are left behind,
+    so the startup step could not find them — not in the repo folder
+    and not in a copied one. The SQL is now embedded in a JavaScript
+    module (lib/schema-sql.mjs), which always ships.
+  - The setup step only allowed 8 seconds. A Neon database sleeps
+    when idle and can take longer than that to wake, so the setup
+    kept timing out and undoing itself. It now allows 60 seconds
+    and tries twice.
+
+/api/health now reports "migrationError" with the real reason if it
+still fails, instead of leaving you guessing.
+
+
+WHY A NEW VARIABLE NAME
+-----------------------
+Netlify injects its own empty database as NETLIFY_DB_URL, and that
+normally wins. QUASAR_DB_URL is the explicit "use this one instead"
+switch, so the new project cannot accidentally start empty. Nothing
+changes on a site where it is not set.
+
+WHAT DOES NOT COME ACROSS
+-------------------------
+- PHOTOS. Uploaded pictures live in the old project's file storage,
+  so avatars and banners will be missing on the new project until
+  they are uploaded again. Chats, accounts, roles, badges and bans
+  all come across; files do not.
+- THE ANDROID APP. If the new project ends up on the exact same
+  address, the installed app keeps working. If the address changes,
+  the app has to be rebuilt with PWABuilder using your saved signing
+  key, and ANDROID_CERT_FINGERPRINTS added to the new project.
+- Renaming a project usually frees the old address, but sometimes it
+  stays locked. If the new project refuses the name, do NOT delete
+  anything — ask Netlify support to release it.
+
+
+================================================================
+  NEW IN THIS VERSION
+================================================================
+
+0. A REAL MESSAGES HOME SCREEN
+------------------------------
+The home screen used to be just a "Welcome to QUASAR" card. Now it
+looks like Discord's Messages tab:
+
+  - "Messages" at the top, with an Add friend button and a + button
+  - your friends across the top, with who is online. Tap one to
+    message them straight away.
+  - your conversations underneath, with the last message, the time
+    and an unread count. Tap one to open it.
+  - a banner when someone sends you a friend request.
+
+The + button gives you New message, Create a group, Join with a
+code. The full friends list is still the two-people icon in the
+left bar, and the full chat list is still behind the ☰ on a phone —
+this just puts both in front of you instead of hiding them.
+
+The welcome card only shows now when the account really has nothing
+yet.
+
+
+1. YOUR FRIEND IS STAFF — RED BADGE
+-----------------------------------
+The account  realghxzt  is now STAFF. A red shield badge shows on
+their profile, their messages and the member list, for everyone.
+Like your gold OWNER badge, the server sets it — nobody can fake it
+in a browser.
+
+It happens automatically the next time they sign in. If they have
+not made the account yet, they should sign up as realghxzt soon:
+usernames are unique, first come owns it.
+
+You (M1RD1T0R) can hand out or remove the staff role yourself:
+open someone's profile > Owner tools > "Make staff".
+Only you can do that. Staff cannot promote other people.
+
+
+2. NITRO IS NOW A GIFT, NOT AUTOMATIC
+-------------------------------------
+Everyone else lost Nitro. Only you, your staff, and people you
+gift it to have it.
+
+To gift it:  open their profile > "✨ Gift Nitro"
+Or:          Settings > ✨ Nitro > type a username > Gift Nitro
+That page also lists everyone who has it, with a Remove button.
+
+Both you and realghxzt can gift and take back.
+
+What Nitro gives:
+  50 MB per file, 500 MB storage per account
+  animated profile picture (GIF keeps moving)
+  banner picture instead of just a colour
+  custom emoji usable in every chat, 200 per chat
+  jumbo emoji, 4000-character messages, the sparkle badge
+
+What everyone keeps, free:
+  8 MB per file, 200 MB storage
+  still profile pictures, banner colours
+  50 custom emoji per chat, usable in that chat
+  2000-character messages
+  every chat feature: groups, DMs, replies, pins, reactions,
+  polls, search, history, themes — none of that is behind Nitro
+
+The limits are enforced on the server, not just hidden in the app.
+
+
+3. BANS — YOU AND YOUR STAFF
+----------------------------
+Open someone's profile > "Ban from site".
+
+You pick the length: 1 hour, 6 hours, 1 day, 3 days, 1 week,
+1 month, Forever — or "Custom…" and type any number of minutes,
+hours or days. You can add a reason; they see it when they try to
+sign in.
+
+"Also ban their IP address" stops them making a new account from
+the same connection. It uses the IP from their last sign-in.
+
+A ban is site-wide: every device, every chat, and they cannot sign
+back in. A timed ban simply expires on its own.
+
+To lift one:  Settings > 🛡 Site bans  (you and staff only)
+That page lists every active ban with the reason, the end time and
+a "Lift" button. You can also start a ban from there by username.
+
+Safety rails built in: nobody can ban you, you cannot ban yourself,
+and only you can ban or unban staff. Staff can ban ordinary accounts.
+
+
+4. STATUS ON YOUR PHONE
+-----------------------
+Fixed. Two ways now:
+  - tap your own picture, name or status text at the bottom of the
+    screen — the status picker opens
+  - Settings > My account > Status > "Change"
+
+Online, Idle, Do not disturb, Invisible, plus a custom status line.
+
+
+5. STAYING SIGNED IN + REAL NOTIFICATIONS
+-----------------------------------------
+Sign-ins now last a YEAR, and the timer resets every time you use
+QUASAR. So you stay logged in and notifications keep working.
+
+To turn notifications on, on each phone:
+  Settings > Notifications > "Notifications on this device"
+  Your phone asks permission — allow it.
+  Then tap "Send a test notification" to check.
+
+After that you get a notification for new messages even with QUASAR
+closed. Tapping it opens the right chat. It respects each chat's
+mute setting and your Do not disturb.
+
+iPHONE: notifications only work from the Home Screen app. In Safari
+tap Share > "Add to Home Screen", open QUASAR from that icon, then
+turn the toggle on. From a normal Safari tab iOS will not allow it.
+
+ANDROID: works in Chrome and in your installed QUASAR app.
+
+No keys needed — the app generates its own notification keys the
+first time someone subscribes and keeps them in the database.
+
+
+================================================================
+  THE BADGES, SIDE BY SIDE
+================================================================
+  gold  OWNER   you, M1RD1T0R
+  red   STAFF   realghxzt (and anyone you promote)
+  pink  NITRO   you, staff, and anyone gifted
+
+All three come from the server. All three are visible to everyone.
+
+
+================================================================
+  EARLIER FIXES, STILL IN THIS BUILD
+================================================================
+
+PICTURE UPLOADS BUT NEVER SHOWS — fixed. Files now always go to
+Netlify Blobs, which is permanent, instead of the container's own
+disk that gets wiped when the server sleeps. Samsung HEIC photos
+are converted to JPEG automatically. Pictures uploaded before that
+fix are gone; just upload them again.
+
+Check it in one tap:  https://quasar-chats.netlify.app/api/health
+Look for  "storage": { "backend": "blobs", "roundTrip": true }.
+
+EMOJI PICKER CLOSED THE INSTANT YOU TAPPED IT — fixed. On a phone
+it no longer summons the keyboard, a resize moves the picker
+instead of closing it, there is an X to close it on purpose, and
+the buttons are finger-sized.
+
+NETLIFY BADGE COVERING THE SEND BUTTON — QUASAR detects the badge
+and reserves room for it, so it can never cover the send button.
+To remove it entirely: Project configuration > General > Powered by
+Netlify badge > Off (may need a paid plan), or tap the badge and
+choose "Hide this badge" just for you.
+
+
+================================================================
+  THE ANDROID APP (APK)
+================================================================
+Your installed QUASAR app is a window onto the Netlify link. This
+update reaches it automatically — you do NOT rebuild the APK.
+
+If you ever need to build it again, use https://www.pwabuilder.com
+with your link, Package For Stores > Android > Generate Package,
+Signing key "New" (or "Mine" with your saved key for an update),
+then install the .apk from the download — not the .aab.
+
+Keep signing-key.jks and signing-key-info.txt from that download.
+Any future update must use the same key.
+
+The address-bar hiding is already set up on your site via
+ANDROID_CERT_FINGERPRINTS. Nothing to redo.
+
+
+================================================================
+  IF SOMETHING LOOKS WRONG AFTER PUBLISHING
+================================================================
+Open  https://quasar-chats.netlify.app/api/health
+It reports the database, the schema version and the file storage
+without exposing any secrets.
+
+  "db": "connected", "schema": "up-to-date"   all good
+  "storage": { "backend": "blobs" }           pictures are permanent
+  "db": "error"                               the database env var
+                                              is missing — see below
+
+DATABASE NOT CONNECTED
+Your data is almost certainly still there. Do NOT create a second
+database — that orphans your accounts. In Netlify check Site
+configuration > Environment variables for DATABASE_URL (or
+NETLIFY_DB_URL) and make sure its scope includes Functions, then
+publish this zip again with "Drop new files".
+
+If you use Neon: neon.com > your project > Connect > copy the
+connection string (pooling ON) > paste it into Netlify as
+DATABASE_URL. That string contains a password: paste it only into
+Netlify, never into a chat or a screenshot.
+
+
+================================================================
+  GOOD TO KNOW
+================================================================
+- No email is collected, so THERE IS NO PASSWORD RESET.
+- The server sleeps after 5 minutes idle; the next request wakes it.
+  The first message after a break can take a moment.
+- WebSockets are capped at 30 minutes per connection. The app
+  reconnects on its own and nothing is lost.
+- Do NOT add a "/* -> /index.html" redirect rule. It would intercept
+  /api and /ws and break the app.
+- Never tap "Fix it with the agent" on a failed deploy. Publish this
+  zip again instead.
+- No calls, no servers/guilds — on purpose. Everything else works.
+
+
+OPTIONAL SETTINGS (all have working defaults)
+---------------------------------------------
+  SITE_OWNER_USERNAME   M1RD1T0R    who gets the OWNER badge
+  SITE_STAFF_USERNAMES  realghxzt   staff, comma-separated
+  INVITE_CODE           (unset)     password required to sign up
+  MAX_UPLOAD_MB         50          Nitro per-file cap
+  BASE_UPLOAD_MB        8           everyone else's per-file cap
+  UPLOAD_QUOTA_MB       500         Nitro storage per account
+  BASE_QUOTA_MB         200         everyone else's storage
+  EMOJI_PER_ROOM        200         Nitro emoji per chat
+  SESSION_DAYS          365         how long a sign-in lasts
+  FREE_NITRO            off         "on" gives Nitro to everyone
+
+
+TESTS (for whoever maintains this)
+----------------------------------
+  npm test                 95  backend
+  npm run test:nitro       71  Nitro tiers + storage + install files
+  npm run test:admin       65  staff, gifting, bans, push
+  npm run test:ui          80  browser
+  npm run test:nitro-ui    57  Nitro in the browser + phone
+  npm run test:admin-ui    53  badges, ban dialog, phone status
+  npm run test:home-ui     43  Messages home, desktop + phone
+  npm run test:usage       28  request counts, caching, quiet mode
+  npm run test:db          16  database choice + migrations survive bundling
+  npm run test:badge       12  Netlify badge spacing
+  npm run test:regressions 48  mobile, avatar, owner
+
+Full documentation: README.md and DEPLOY.md
+================================================================

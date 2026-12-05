@@ -1,0 +1,34 @@
+# QUASAR on Render's free plan — no card, no credits, no expiry.
+# Render reads this file when you create a Blueprint from your repository.
+services:
+  - type: web
+    name: quasar
+    runtime: node
+    plan: free
+    region: frankfurt          # closest to Greece; change to oregon/singapore if you like
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 22.14.0
+      - key: QUASAR_STORAGE
+        value: database        # pictures live in Postgres, so nothing is lost on restart
+      - key: QUASAR_DB_URL
+        sync: false            # paste your Neon connection string in the dashboard
+      - key: SITE_OWNER_USERNAME
+        value: M1RD1T0R
+      - key: SITE_STAFF_USERNAMES
+        value: realghxzt
+      - key: SESSION_DAYS
+        value: 365
+      - key: DB_MAX_UPLOAD_MB
+        value: 10
+      - key: DB_QUOTA_MB
+        value: 60
+      # Optional, only for the Android app hiding its address bar:
+      # - key: ANDROID_CERT_FINGERPRINTS
+      #   sync: false
+      # - key: ANDROID_PACKAGE_NAME
+      #   sync: false

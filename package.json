@@ -1,0 +1,39 @@
+{
+  "name": "quasar",
+  "version": "3.2.0",
+  "private": true,
+  "type": "module",
+  "description": "QUASAR \u2014 real-time chat with accounts, friends and threads, built for Netlify",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "start": "node scripts/serve.mjs",
+    "build": "node scripts/build.mjs",
+    "migrate": "node scripts/migrate.mjs",
+    "test": "node test/api.test.mjs",
+    "test:ui": "node test/ui.test.cjs",
+    "test:regressions": "node test/regressions.cjs",
+    "test:badge": "node test/badge.cjs",
+    "test:nitro": "node test/nitro.test.mjs",
+    "test:nitro-ui": "node test/nitro-ui.cjs",
+    "test:admin": "node test/admin.test.mjs",
+    "test:admin-ui": "node test/admin-ui.cjs",
+    "test:home-ui": "node test/home-ui.cjs",
+    "test:usage": "node test/usage.cjs",
+    "test:db": "node test/db-pick.mjs",
+    "test:fixes": "node test/fixes.cjs",
+    "test:calls": "node test/calls.cjs",
+    "test:desktop": "node test/desktop.cjs",
+    "test:storage": "node test/storage-db.mjs"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.12",
+    "@netlify/database": "^2.0.4",
+    "@netlify/server": "^0.1.6",
+    "pg": "^8.13.1",
+    "web-push": "^4.0.0",
+    "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
