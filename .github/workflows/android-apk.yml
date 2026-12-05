@@ -14,11 +14,11 @@ on:
       app_version_name:
         description: Android version name
         required: true
-        default: 3.2.3
+        default: 3.2.4
       app_version_code:
         description: Android version code, higher than the installed APK
         required: true
-        default: "30204"
+        default: "30205"
 permissions:
   contents: read
 
@@ -35,8 +35,8 @@ jobs:
       BUBBLEWRAP_CLI_VERSION: 1.28.1
       PWA_URL: ${{ inputs.pwa_url || 'https://quasar-chats.netlify.app' }}
       MANIFEST_PATH: ${{ inputs.manifest_path || '/manifest.webmanifest' }}
-      APP_VERSION_NAME: ${{ inputs.app_version_name || '3.2.3' }}
-      APP_VERSION_CODE: ${{ inputs.app_version_code || '30204' }}
+      APP_VERSION_NAME: ${{ inputs.app_version_name || '3.2.4' }}
+      APP_VERSION_CODE: ${{ inputs.app_version_code || '30205' }}
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -125,6 +125,7 @@ jobs:
           config.webManifestUrl = new URL(manifestPath, base).href;
           config.iconUrl = "https://raw.githubusercontent.com/M1RD1T0R/quasar/main/public/icons/icon-512.png";
           config.maskableIconUrl = "https://raw.githubusercontent.com/M1RD1T0R/quasar/main/public/icons/icon-maskable-512.png";
+          config.monochromeIconUrl = "https://raw.githubusercontent.com/M1RD1T0R/quasar/main/public/icons/icon-maskable-512.png";
           config.fullScopeUrl = base.origin + '/';
           config.appVersionName = process.env.APP_VERSION_NAME;
           config.appVersion = process.env.APP_VERSION_NAME;

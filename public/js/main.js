@@ -25,7 +25,7 @@ import {
 import { startCall, handleCallEvent, callHotkeys, inCall, hangUp } from './calls.js';
 
 const ANDROID_PACKAGE_ID = 'app.netlify.quasar_chats.twa';
-const MIN_ANDROID_VERSION = '3.2.3';
+const MIN_ANDROID_VERSION = '3.2.4';
 
 function versionAtLeast(current, required) {
   const parse = value => String(value).split(/[.-]/).map(part => /^\d+$/.test(part) ? Number(part) : 0);
