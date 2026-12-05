@@ -123,8 +123,8 @@ jobs:
           const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
           config.host = base.host;
           config.webManifestUrl = new URL(manifestPath, base).href;
-          config.iconUrl = new URL('/icons/icon-512.png', base).href;
-          config.maskableIconUrl = new URL('/icons/icon-maskable-512.png', base).href;
+          config.iconUrl = "https://raw.githubusercontent.com/M1RD1T0R/quasar/main/public/icons/icon-512.png";
+          config.maskableIconUrl = "https://raw.githubusercontent.com/M1RD1T0R/quasar/main/public/icons/icon-maskable-512.png";
           config.fullScopeUrl = base.origin + '/';
           config.appVersionName = process.env.APP_VERSION_NAME;
           config.appVersion = process.env.APP_VERSION_NAME;
