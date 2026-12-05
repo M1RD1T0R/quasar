@@ -24,6 +24,49 @@ import {
 } from './modals.js';
 import { startCall, handleCallEvent, callHotkeys, inCall, hangUp } from './calls.js';
 
+const ANDROID_PACKAGE_ID = 'app.netlify.quasar_chats.twa';
+const MIN_ANDROID_VERSION = '3.2.3';
+
+function versionAtLeast(current, required) {
+  const parse = value => String(value).split(/[.-]/).map(part => /^\d+$/.test(part) ? Number(part) : 0);
+  const a = parse(current);
+  const b = parse(required);
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const left = a[i] || 0;
+    const right = b[i] || 0;
+    if (left > right) return true;
+    if (left < right) return false;
+  }
+  return true;
+}
+
+async function warnIfOldAndroidApp() {
+  if (typeof navigator.getInstalledRelatedApps !== 'function') return;
+  try {
+    const apps = await navigator.getInstalledRelatedApps();
+    const installed = apps.find(app => app.platform === 'play' && app.id === ANDROID_PACKAGE_ID);
+    if (!installed?.version || versionAtLeast(installed.version, MIN_ANDROID_VERSION)) return;
+    let dialog;
+    const continueButton = el('button', {
+      class: 'btn-primary',
+      onclick: () => dialog.close(),
+    }, 'Continue for now');
+    dialog = modal({
+      title: 'QUASAR app update recommended',
+      subtitle: `Installed version ${installed.version}`,
+      body: el('div', {},
+        el('p', {
+          text: `A newer QUASAR app is available. Install version ${MIN_ANDROID_VERSION} or newer to keep calls and notifications working their best.`,
+        }),
+        el('p', {
+          class: 'sp-note',
+          text: 'Download the newest app-release-signed.apk from the latest GitHub Actions Android build. This version keeps working until you update.',
+        })),
+      footer: continueButton,
+    });
+  } catch {}
+}
+
 /* ── view switching ──────────────────────────────────────────────────── */
 
 function showView(name) {
@@ -1174,6 +1217,7 @@ async function boot() {
   applyPrefs();
   initAuth();
   wireUI();
+  void warnIfOldAndroidApp();
 
   const token = store.get('token');
   if (token) {

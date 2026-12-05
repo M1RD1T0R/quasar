@@ -946,7 +946,8 @@ function profilePane(pane) {
   const swatches = el('div', { class: 'swatches' });
   const bannerSwatches = el('div', { class: 'swatches' });
   const preview = paintAvatar(el('div', { class: 'avatar-preview' }), u);
-  const bannerHint = el('span', { class: 'banner-hint', text: 'Drop a picture (up to 50 MB), or click to choose' });
+  const profileMaxMb = mb(NITRO.profileMaxBytes);
+  const bannerHint = el('span', { class: 'banner-hint', text: `Drop a picture (up to ${profileMaxMb} MB), or click to choose` });
   const bannerFile = el('input', { type: 'file', accept: 'image/*', class: 'hidden' });
   const bannerPreview = el('label', { class: 'banner-drop', title: 'Banner picture' },
     bannerHint, bannerFile);
@@ -977,7 +978,7 @@ function profilePane(pane) {
   }
   const file = el('input', { type: 'file', accept: 'image/*', class: 'hidden' });
   const msg = msgLine();
-  const DROP_HINT = 'Drop an image here, or click to choose. Up to 50 MB.';
+  const DROP_HINT = `Drop an image here, or click to choose. Up to ${profileMaxMb} MB.`;
   const dropHint = el('div', { class: 'field-hint', text: DROP_HINT });
 
   const removeBtn = el('button', {
@@ -1007,7 +1008,7 @@ function profilePane(pane) {
     }
     dropHint.textContent = 'Preparing…';
     try {
-      const ready = await prepareImage(f, { maxEdge: 4096, maxBytes: NITRO.profileMaxBytes, strictMaxBytes: true });
+      const ready = await prepareImage(f, { maxEdge: null, maxBytes: NITRO.profileMaxBytes, strictMaxBytes: true });
       dropHint.textContent = 'Uploading…';
       const up = await uploadBlob(ready, {
         purpose: 'profile',
@@ -1046,7 +1047,7 @@ function profilePane(pane) {
     bannerHint.textContent = 'Preparing…';
     bannerHint.classList.remove('hidden');
     try {
-      const ready = await prepareImage(f, { maxEdge: 4096, maxBytes: NITRO.profileMaxBytes, strictMaxBytes: true });
+      const ready = await prepareImage(f, { maxEdge: null, maxBytes: NITRO.profileMaxBytes, strictMaxBytes: true });
       bannerHint.textContent = 'Uploading…';
       const up = await uploadBlob(ready, {
         purpose: 'profile',
@@ -1065,7 +1066,7 @@ function profilePane(pane) {
     } catch (err) {
       msg.className = 'modal-msg err'; msg.textContent = err.message;
     } finally {
-      bannerHint.textContent = 'Drop a picture (up to 50 MB), or click to choose';
+      bannerHint.textContent = `Drop a picture (up to ${profileMaxMb} MB), or click to choose`;
       bannerFile.value = '';
       paint();
     }
@@ -1108,7 +1109,7 @@ function profilePane(pane) {
     el('div', { style: 'margin:-4px 0 12px' }, removeBtn),
     field('Accent colour', swatches),
     field('Banner picture', bannerPreview, NITRO.bannerPicture
-      ? 'Nitro: use a photo or an animated GIF up to 50 MB. A colour works too.'
+      ? `Nitro: use a photo or an animated GIF up to ${profileMaxMb} MB. A colour works too.`
       : 'Needs Nitro — ask the owner or staff to gift it. Banner colours work for everyone.'),
     bannerRemove,
     field('Banner colour', bannerSwatches),

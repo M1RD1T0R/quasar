@@ -207,8 +207,8 @@ Add them under **Site configuration → Environment variables**, with the
 | `UPLOAD_PART_MB` | `4` | Size of one upload request. Keep it under Netlify's ~6 MB buffered-request cap. |
 | `UPLOAD_QUOTA_MB` | `500` | Storage per account **with Nitro**, in MB |
 | `BASE_QUOTA_MB` | `200` | Storage per account **without Nitro**, in MB |
-| `PROFILE_UPLOAD_MB` | `50` | Per-file cap for profile pictures and banner pictures only |
-| `PROFILE_QUOTA_MB` | `120` | Storage per account for profile pictures and banner pictures |
+| `PROFILE_UPLOAD_MB` | `150` | Per-file cap for profile pictures and banner pictures only |
+| `PROFILE_QUOTA_MB` | `250` | Storage per account for profile pictures and banner pictures |
 | `EMOJI_PER_ROOM` | `200` | Custom emoji per chat with Nitro (50 without) |
 | `FREE_NITRO` | *(off)* | Set to `on` to give every account Nitro again |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | *(generated)* | Web Push identity. Generated once on first subscribe and stored in `app_settings`; set these only to pin a specific key pair. |
@@ -313,6 +313,10 @@ server read the same numbers.
 | Banner | picture or colour | colour |
 | Avatar | still or animated | still |
 | Jumbo emoji | yes | no |
+
+Profile pictures and banner pictures are separate from ordinary chat files:
+every account can upload one image up to 150 MB, with 250 MB of profile-image
+storage and no profile-image resolution cap. Background pictures still require Nitro.
 
 Every limit is checked server-side (`limitsFor()` in `lib/files.mjs`,
 `holdsNitro()` in `lib/messages.mjs`, `lib/rooms.mjs`, `lib/social.mjs`), not just

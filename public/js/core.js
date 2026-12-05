@@ -180,8 +180,8 @@ export async function api(path, { method = 'GET', body, raw, headers = {}, auth 
 export const NITRO = {
   enabled: false, maxBytes: 8 * 1024 * 1024, partBytes: 4 * 1024 * 1024, quotaMb: 200,
   emojiPerRoom: 50, emojiAnywhere: false, bannerPicture: false, animatedAvatar: false,
-  nitroMaxBytes: 50 * 1024 * 1024, profileMaxBytes: 50 * 1024 * 1024,
-  profileQuotaMb: 120, messageChars: 2000,
+  nitroMaxBytes: 50 * 1024 * 1024, profileMaxBytes: 150 * 1024 * 1024,
+  profileQuotaMb: 250, messageChars: 2000,
 };
 
 export async function loadNitro() {
@@ -419,7 +419,7 @@ export async function prepareImage(file, { maxEdge = 2048, maxBytes = 8 * 1024 *
   }
   const w = bitmap.width || bitmap.naturalWidth;
   const h = bitmap.height || bitmap.naturalHeight;
-  const scale = Math.min(1, maxEdge / Math.max(w, h));
+  const scale = maxEdge ? Math.min(1, maxEdge / Math.max(w, h)) : 1;
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(w * scale));
   canvas.height = Math.max(1, Math.round(h * scale));
