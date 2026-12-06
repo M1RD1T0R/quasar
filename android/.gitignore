@@ -9,12 +9,12 @@ SECRETS-SETUP.txt
 google-services.json
 
 # The generated Android project is build output, not source.
-app/
-build/
-.gradle/
-local.properties
-manifest-checksum.txt
-app-release-*.apk
-app-release-*.aab
+/app/
+/build/
+/.gradle/
+/local.properties
+/manifest-checksum.txt
+/app-release-*.apk
+/app-release-*.aab
 *.apk
 *.aab
