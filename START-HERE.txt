@@ -18,10 +18,10 @@ WHAT'S NEW IN THIS DROP
 3. NOTIFICATIONS, DONE PROPERLY
    Right after you create an account the app asks by itself:
    "Stay in the loop" > Turn on notifications. One tap and it is on.
-   After that: the sender's photo is the notification picture,
-   messages from one chat group together with a count, mentions stay
-   on screen until you deal with them, every notification has Open
-   and Mark as read, and the app icon shows an unread badge.
+   Android app notifications come from QUASAR and have a Reply box,
+   so you can answer without opening the app. Messages from one chat
+   group together, mentions stay on screen until you deal with them,
+   and every notification can open or mark the chat as read.
    Do not disturb is respected. Settings > Notifications turns it
    all off again whenever you want.
    Your existing account gets the same question the first time you
@@ -48,7 +48,8 @@ WHAT'S NEW IN THIS DROP
    Settings > Desktop app > "Install QUASAR on this computer" to
    give it its own window and taskbar icon.
 
-Nothing to configure for any of this. No new keys.
+The web update needs no keys. Native Android notifications need the
+two Firebase values listed in QUASAR-UPDATE-3.3.0.md.
 
 
 PUBLISH THIS UPDATE (one step, on your phone)
@@ -58,7 +59,8 @@ Drop THIS ZIP straight in. Do not unzip it. Do not tap
 "Trigger deploy" — that rebuilds the OLD files.
 
 Wait for the green tick, then open your site and sign in.
-Nothing else to set up. No keys, no tokens, no passwords to paste.
+Nothing else is needed for the website itself. Add the two Firebase
+values before rebuilding the Android APK for native notifications.
 
 
 DOES IT NEED KEYS OR TOKENS?
@@ -69,7 +71,8 @@ No. Netlify hands the database and file storage to the app itself:
   File storage ... Netlify Blobs, permanent
   Passwords ...... Node's built-in scrypt, no outside service
   Sign-ins ....... random tokens the app makes at signup
-  Notifications .. the app makes its own push keys on first use
+  Web Push ...... the app makes its own VAPID keys on first use
+  Android Push .. Firebase Cloud Messaging
 
 The one optional value is INVITE_CODE — a password YOU invent to
 stop strangers making accounts. Site configuration > Environment
@@ -326,8 +329,8 @@ turn the toggle on. From a normal Safari tab iOS will not allow it.
 
 ANDROID: works in Chrome and in your installed QUASAR app.
 
-No keys needed — the app generates its own notification keys the
-first time someone subscribes and keeps them in the database.
+Web Push needs no keys. The Android app needs Firebase; the two
+values are listed in QUASAR-UPDATE-3.3.0.md.
 
 
 ================================================================
@@ -368,13 +371,12 @@ choose "Hide this badge" just for you.
 ================================================================
   THE ANDROID APP (APK)
 ================================================================
-Your installed QUASAR app is a window onto the Netlify link. This
-update reaches it automatically — you do NOT rebuild the APK.
+Your installed QUASAR app opens the QUASAR site. Normal web updates
+reach it automatically. Native notification changes require a new
+APK from GitHub Actions > Android APK > Run workflow.
 
-If you ever need to build it again, use https://www.pwabuilder.com
-with your link, Package For Stores > Android > Generate Package,
-Signing key "New" (or "Mine" with your saved key for an update),
-then install the .apk from the download — not the .aab.
+Install the app-release-signed.apk artifact. Keep the same signing
+keystore and passwords so it updates the app already on the phone.
 
 Keep signing-key.jks and signing-key-info.txt from that download.
 Any future update must use the same key.

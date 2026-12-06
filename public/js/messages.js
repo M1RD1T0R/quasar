@@ -2,9 +2,9 @@ import {
   S, $, el, esc, api, toast, ping, clockTime, fullTime, dayKey, dayLabel,
   fileSize, avatarNode, paintAvatar, contextMenu, isScrolledNearBottom, memberById, messageTime, ownerTag, staffTag,
   emojiCatalogue, emojiImage, guardEmojiImages, NITRO,
-} from './core.js?v=3.2.5';
-import { actions } from './actions.js?v=3.2.5';
-import { openEmojiPicker, QUICK } from './emoji.js?v=3.2.5';
+} from './core.js?v=3.3.0';
+import { actions } from './actions.js?v=3.3.0';
+import { openEmojiPicker, QUICK } from './emoji.js?v=3.3.0';
 
 const GROUP_WINDOW_MS = 5 * 60_000;
 
@@ -181,32 +181,56 @@ async function vote(messageId, option) {
 
 /* ── message toolbar ─────────────────────────────────────────────────── */
 
+function toolIcon(name) {
+  const paths = {
+    reaction: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.2c.9 1.2 2 1.8 3.5 1.8s2.6-.6 3.5-1.8"/><path d="M9 9.5h.01M15 9.5h.01"/>',
+    reply: '<path d="M9 7 4 12l5 5"/><path d="M5 12h8a6 6 0 0 1 6 6"/>',
+    thread: '<path d="M5 5h14v10H9l-4 4z"/><path d="M8 9h8M8 12h5"/>',
+    bookmark: '<path d="M7 4h10v16l-5-3-5 3z"/>',
+    pin: '<path d="m9 4 6 6M14 3l7 7-4 1-3 4-1 4-2-2-2-2 4-1 4-3z"/>',
+    edit: '<path d="m4 16-.8 4 4-.8L18.5 7.9a2.8 2.8 0 0 0-4-4z"/><path d="m13.5 5.5 5 5"/>',
+    more: '<path d="M5 12h.01M12 12h.01M19 12h.01"/>',
+    trash: '<path d="M5 7h14M10 11v6M14 11v6M8 7l1-3h6l1 3M7 7l1 14h8l1-14"/>',
+  };
+  return el('span', {
+    class: 'msg-tool-icon',
+    html: `<svg viewBox="0 0 24 24" aria-hidden="true">${paths[name] || paths.more}</svg>`,
+  });
+}
+
+function toolButton(title, icon, onclick, className = '') {
+  return el('button', { class: className, title, 'aria-label': title, onclick }, toolIcon(icon));
+}
+
+function hideMessageTools() {
+  document.querySelectorAll('.msg.show-tools').forEach(node => node.classList.remove('show-tools'));
+}
+
+document.addEventListener('pointerdown', e => {
+  if (!e.target.closest?.('.msg-tools')) hideMessageTools();
+}, true);
+document.addEventListener('scroll', hideMessageTools, true);
+
 function toolbar(m) {
   const mine = String(m.userId) === String(S.user.id);
   const canManage = S.permissions.manageMessages;
   const tools = el('div', { class: 'msg-tools' });
 
-  tools.append(el('button', {
-    title: 'Add reaction', 'data-emoji-anchor': '1',
-    onclick: e => openEmojiPicker(e.currentTarget, char => toggleReaction(m.id, char)),
-  }, '☺'));
-  tools.append(el('button', { title: 'Reply', onclick: () => actions.reply(m) }, '↩'));
+  tools.append(toolButton('Add reaction', 'reaction', e => openEmojiPicker(e.currentTarget, char => toggleReaction(m.id, char))));
+  tools.append(toolButton('Reply', 'reply', () => actions.reply(m)));
   if (!m.threadId) {
-    tools.append(el('button', { title: 'Create thread', onclick: () => actions.openThread(m) }, '🧵'));
+    tools.append(toolButton('Create thread', 'thread', () => actions.openThread(m)));
   }
-  tools.append(el('button', {
-    title: m.bookmarked ? 'Remove from saved' : 'Save message',
-    onclick: () => toggleBookmark(m),
-  }, m.bookmarked ? '★' : '☆'));
+  tools.append(toolButton(m.bookmarked ? 'Remove from saved' : 'Save message', 'bookmark', () => toggleBookmark(m)));
   if (mine && m.kind !== 'poll') {
-    tools.append(el('button', { title: 'Edit', onclick: () => actions.edit(m) }, '✎'));
+    tools.append(toolButton('Edit', 'edit', () => actions.edit(m)));
   }
   if (S.permissions.pin) {
-    tools.append(el('button', { title: m.pinned ? 'Unpin' : 'Pin', onclick: () => togglePin(m) }, '📌'));
+    tools.append(toolButton(m.pinned ? 'Unpin' : 'Pin', 'pin', () => togglePin(m)));
   }
-  tools.append(el('button', { title: 'More', onclick: e => messageMenu(e, m) }, '⋯'));
+  tools.append(toolButton('More', 'more', e => messageMenu(e, m)));
   if (mine || canManage) {
-    tools.append(el('button', { class: 'danger', title: 'Delete', onclick: () => deleteMessage(m) }, '🗑'));
+    tools.append(toolButton('Delete', 'trash', () => deleteMessage(m), 'danger'));
   }
   return tools;
 }
@@ -386,11 +410,45 @@ export function messageNode(m, prev) {
     row.append(main);
   }
 
-  // Touch devices: tap a message to reveal its toolbar, double-tap to react.
+  // Touch devices: press and hold a message to reveal its toolbar, double-tap to react.
   // The timestamp lives outside the node: a live update can re-render the row
   // between the two taps, and a per-node variable would forget the first one.
+  let holdTimer = null;
+  let holdPoint = null;
+  let suppressClickUntil = 0;
+  const clearHold = () => {
+    clearTimeout(holdTimer);
+    holdTimer = null;
+    holdPoint = null;
+  };
+  const revealTools = () => {
+    suppressClickUntil = Date.now() + 700;
+    hideMessageTools();
+    row.classList.add('show-tools');
+    try { navigator.vibrate?.(18); } catch { /* ignore */ }
+  };
+  row.addEventListener('pointerdown', e => {
+    if (m.deleted || e.button > 0 || e.pointerType === 'mouse'
+        || e.target.closest('button, a, .spoiler, .mention, .reaction')) return;
+    holdPoint = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    clearTimeout(holdTimer);
+    holdTimer = setTimeout(() => {
+      if (holdPoint?.id === e.pointerId) revealTools();
+    }, 420);
+  });
+  row.addEventListener('pointermove', e => {
+    if (!holdPoint || e.pointerId !== holdPoint.id) return;
+    if (Math.hypot(e.clientX - holdPoint.x, e.clientY - holdPoint.y) > 10) clearHold();
+  });
+  row.addEventListener('pointerup', clearHold);
+  row.addEventListener('pointercancel', clearHold);
+  row.addEventListener('pointerleave', clearHold);
   row.addEventListener('click', e => {
     if (e.target.closest('button, a, .spoiler, .mention, .reaction')) return;
+    if (Date.now() < suppressClickUntil) {
+      suppressClickUntil = 0;
+      return;
+    }
     const now = Date.now();
     const key = String(m.id);
     if (!m.deleted && now - (lastTapByMsg.get(key) || 0) < 420) {
@@ -399,10 +457,6 @@ export function messageNode(m, prev) {
       return;
     }
     lastTapByMsg.set(key, now);
-    if (window.matchMedia('(hover: none)').matches) {
-      document.querySelectorAll('.msg.show-tools').forEach(n => n.classList.remove('show-tools'));
-      row.classList.add('show-tools');
-    }
   });
   // Desktop: double-click does the same thing.
   row.addEventListener('dblclick', e => {
@@ -413,6 +467,11 @@ export function messageNode(m, prev) {
   });
   row.addEventListener('contextmenu', e => {
     if (m.deleted) return;
+    if (window.matchMedia('(hover: none)').matches) {
+      e.preventDefault();
+      revealTools();
+      return;
+    }
     e.preventDefault();
     contextMenu(e.clientX, e.clientY, [
       { label: 'Reply', icon: '↩', action: () => actions.reply(m) },

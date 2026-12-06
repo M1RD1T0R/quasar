@@ -10,18 +10,18 @@
  *    cache, and the old one is deleted. It also means opening the app twice
  *    costs the site owner nothing the second time.
  */
-const VERSION = 'quasar-0de04aa831fa';
+const VERSION = 'quasar-c68ac166d69a';
 const SHELL = [
   '/',
-  '/styles.css?v=3.2.5',
-  '/js/main.js?v=3.2.5',
-  '/js/core.js?v=3.2.5',
-  '/js/emoji.js?v=3.2.5',
-  '/js/realtime.js?v=3.2.5',
-  '/js/actions.js?v=3.2.5',
-  '/js/messages.js?v=3.2.5',
-  '/js/modals.js?v=3.2.5',
-  '/js/panels.js?v=3.2.5',
+  '/styles.css?v=3.3.0',
+  '/js/main.js?v=3.3.0',
+  '/js/core.js?v=3.3.0',
+  '/js/emoji.js?v=3.3.0',
+  '/js/realtime.js?v=3.3.0',
+  '/js/actions.js?v=3.3.0',
+  '/js/messages.js?v=3.3.0',
+  '/js/modals.js?v=3.3.0',
+  '/js/panels.js?v=3.3.0',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
@@ -120,7 +120,11 @@ self.addEventListener('push', event => {
       timestamp: Date.now(),
       data: { url: data.url || '/', roomCode: data.roomCode || null, count, mention },
       actions: data.roomCode
-        ? [{ action: 'open', title: 'Open' }, { action: 'read', title: 'Mark as read' }]
+        ? [
+          { action: 'reply', title: 'Reply', type: 'text', placeholder: 'Reply' },
+          { action: 'open', title: 'Open' },
+          { action: 'read', title: 'Mark as read' },
+        ]
         : [],
     });
     // Keep the app icon badge in step where the platform supports it.
@@ -139,7 +143,24 @@ self.addEventListener('notificationclick', event => {
   const info = event.notification.data || {};
   const url = info.url || '/';
   const markRead = event.action === 'read';
+  const reply = typeof event.reply === 'string' ? event.reply.trim() : '';
+  const sendReply = event.action === 'reply' && reply && info.roomCode && info.replyToken;
   event.waitUntil((async () => {
+    if (sendReply) {
+      try {
+        await fetch('/api/push/native-reply', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            token: info.replyToken,
+            roomCode: info.roomCode,
+            messageId: info.messageId || null,
+            body: reply,
+          }),
+        });
+      } catch { /* leave the notification closed rather than spamming errors */ }
+      return;
+    }
     const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     let target = null;
     for (const client of all) {

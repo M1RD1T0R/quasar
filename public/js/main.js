@@ -2,30 +2,30 @@ import {
   S, $, $$, el, api, ApiError, toast, store, ping, applyPrefs, savePrefs, hashCode,
   paintAvatar, avatarNode, PALETTE, isScrolledNearBottom, debounce, fullTime, contextMenu,
   hideContextMenu, memberByUsername, uploadBlob, loadNitro, refreshEmoji, emojiCatalogue, NITRO, mb,
-  refreshPush,
-} from './core.js?v=3.2.5';
-import { actions } from './actions.js?v=3.2.5';
-import { ALL, QUICK, openEmojiPicker, closeEmojiPicker, searchEmoji, rememberEmoji } from './emoji.js?v=3.2.5';
+  refreshPush, registerFcmToken,
+} from './core.js?v=3.3.0';
+import { actions } from './actions.js?v=3.3.0';
+import { ALL, QUICK, openEmojiPicker, closeEmojiPicker, searchEmoji, rememberEmoji } from './emoji.js?v=3.3.0';
 import {
   startRealtime, watchRoom, connectInbox, closeInbox, stopRealtime, sendWatch, startPolling,
   resumeRealtime, pauseRealtime, hasLiveInbox,
-} from './realtime.js?v=3.2.5';
+} from './realtime.js?v=3.3.0';
 import {
   renderStream, appendMessage, replaceMessage, markDeleted, paintReactions, closeLightbox,
-} from './messages.js?v=3.2.5';
+} from './messages.js?v=3.3.0';
 import {
   renderChatList, renderMeBar, renderFriendsView, renderSavedView, renderMembersPanel,
   renderThreadsPanel, renderPinsPanel, renderSearchPanel, openThreadPanel, closeRightPanel,
   renderHome,
-} from './panels.js?v=3.2.5';
+} from './panels.js?v=3.3.0';
 import {
   modal, closeModal, newRoomDialog, joinRoomDialog, newDmDialog, inviteDialog, pollDialog,
   statusDialog, profileDialog, roomSettingsDialog, settingsDialog, notificationsWelcome,
-} from './modals.js?v=3.2.5';
-import { startCall, handleCallEvent, callHotkeys, inCall, hangUp } from './calls.js?v=3.2.5';
+} from './modals.js?v=3.3.0';
+import { startCall, handleCallEvent, callHotkeys, inCall, hangUp } from './calls.js?v=3.3.0';
 
 const ANDROID_PACKAGE_ID = 'app.netlify.quasar_chats.twa';
-const MIN_ANDROID_VERSION = '3.2.5';
+const MIN_ANDROID_VERSION = '3.3.0';
 
 function versionAtLeast(current, required) {
   const parse = value => String(value).split(/[.-]/).map(part => /^\d+$/.test(part) ? Number(part) : 0);
@@ -182,6 +182,10 @@ function initAuth() {
 /** Accounts created before this version get the same offer, once per device.
  *  Nobody should have to hunt through Settings to switch notifications on. */
 function offerNotificationsOnce() {
+  if (S.nativePush) {
+    store.set('notifOffered', true);
+    return;
+  }
   if (store.get('notifOffered')) return;
   if (!('Notification' in window) || Notification.permission !== 'default') {
     store.set('notifOffered', true);
@@ -214,6 +218,21 @@ function showAuth(message) {
 
 /* ── entering the app ────────────────────────────────────────────────── */
 
+async function registerNativePushFromUrl() {
+  const params = new URLSearchParams(location.search);
+  const token = params.get('_notifyToken');
+  if (!token) return false;
+  const cleanUrl = location.pathname + location.hash;
+  history.replaceState({}, '', cleanUrl);
+  try {
+    await registerFcmToken(token);
+    store.set('notifOffered', true);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function enterApp(res) {
   S.token = res.token;
   S.user = res.user;
@@ -222,6 +241,7 @@ async function enterApp(res) {
   S.prefs = { ...S.prefs, ...(res.user.prefs || {}), ...store.get('prefs', {}) };
   store.set('token', res.token);
   applyPrefs();
+  await registerNativePushFromUrl();
 
   $('#auth').classList.add('hidden');
   $('#app').classList.remove('hidden');
@@ -247,6 +267,19 @@ async function signOut() {
 }
 
 /* ── rooms ───────────────────────────────────────────────────────────── */
+
+function scrollChatToLatest() {
+  const stream = $('#stream');
+  if (stream) stream.scrollTop = stream.scrollHeight;
+}
+
+function scheduleChatToLatest() {
+  requestAnimationFrame(() => {
+    scrollChatToLatest();
+    requestAnimationFrame(scrollChatToLatest);
+    setTimeout(scrollChatToLatest, 120);
+  });
+}
 
 async function openRoom(code) {
   code = String(code).toLowerCase();
@@ -283,8 +316,6 @@ async function openRoom(code) {
     if (S.prefs.showMemberList !== false && data.room.kind === 'group' && window.innerWidth > 1150) {
       renderMembersPanel();
     }
-    const focus = new URLSearchParams(location.hash.split('?')[1] || '').get('m');
-    if (focus) setTimeout(() => jumpTo(focus), 250);
     $('#input').focus();
   } catch (err) {
     toast(err.message, 'err');
@@ -349,7 +380,9 @@ function applyRoomState(data, initial = false) {
         : (data.room.topic || 'This is the beginning of this group. Invite friends to get it going.') }));
     renderStream(S.messages, $('#messages'), { unreadAt: S.unreadMarker });
     $('#loadOlder').classList.toggle('hidden', !S.hasMore);
-    requestAnimationFrame(() => { $('#stream').scrollTop = $('#stream').scrollHeight; });
+    const focus = new URLSearchParams(location.hash.split('?')[1] || '').get('m');
+    if (focus) setTimeout(() => jumpTo(focus), 250);
+    else scheduleChatToLatest();
   } else {
     const known = new Set(S.messages.map(m => m.id));
     for (const m of data.messages) {
@@ -1125,7 +1158,7 @@ function wireUI() {
   // caches /api or /ws, so messages and sessions always come from the network).
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js?v=3.2.5').catch(() => { /* not fatal */ });
+      navigator.serviceWorker.register('/sw.js?v=3.3.0').catch(() => { /* not fatal */ });
     });
   }
 

@@ -30,6 +30,7 @@ export const S = {
   pollTimer: null, wsRetry: null, pingTimer: null,
   inboxRetry: null, inboxPing: null,
   syncing: false,
+  nativePush: false,
   prefs: { theme: 'dark', sound: true, compact: false, showAvatars: true,
            desktopNotifications: false, reduceMotion: false, fontScale: 1,
            sendOnEnter: true, showMemberList: true },
@@ -365,9 +366,24 @@ export async function disablePush() {
 
 /** Re-register silently on load so a subscription survives browser resets. */
 export async function refreshPush() {
+  if (S.nativePush) return false;
   if (!pushSupported() || Notification.permission !== 'granted') return false;
   if (S.prefs.desktopNotifications === false) return false;
   try { return await enablePush(); } catch { return false; }
+}
+
+/** Register the Firebase token passed into the app by the Android wrapper. */
+export async function registerFcmToken(token) {
+  const value = String(token || '').trim();
+  if (!value) return false;
+  await api('/api/push/fcm/subscribe', {
+    method: 'POST',
+    body: { token: value, platform: 'android' },
+  });
+  S.nativePush = true;
+  await disablePush().catch(() => {});
+  store.set('nativePush', true);
+  return true;
 }
 
 /** Does this URL actually decode as an image? Used to catch storage failures. */

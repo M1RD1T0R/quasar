@@ -134,7 +134,7 @@ console.log(`  signup gate  : ${process.env.INVITE_CODE ? 'INVITE_CODE set' : 'o
 console.log(`  site owner   : ${process.env.SITE_OWNER_USERNAME || 'M1RD1T0R (default)'}`);
 console.log(`  site staff   : ${process.env.SITE_STAFF_USERNAMES || 'realghxzt (default)'}`);
 console.log(`  nitro        : ${process.env.FREE_NITRO === 'on' ? 'everyone' : 'owner, staff and gifted accounts'}`);
-console.log(`  push         : web-push, VAPID keys generated on first subscribe`);
+console.log(`  push         : web-push fallback + Firebase FCM when configured`);
 console.log(`  app cache    : ${swVersion || 'not stamped'} (static files served from the device)`);
 console.log(`  migrations   : ${bundledMigrations} copied to lib/migrations, ${embeddedMigrations} embedded in lib/schema-sql.mjs`);
 for (const n of notes) console.log('  note: ' + n);

@@ -2,10 +2,10 @@ import {
   S, $, el, api, toast, store, shortTime, fullTime, relTime, avatarNode, paintAvatar,
   contextMenu, memberById,
   ownerTag, staffTag, nitroTag,
-} from './core.js?v=3.2.5';
-import { actions } from './actions.js?v=3.2.5';
-import { messageNode, renderStream } from './messages.js?v=3.2.5';
-import { profileDialog, roomSettingsDialog, newDmDialog, newRoomDialog, joinRoomDialog, inviteDialog } from './modals.js?v=3.2.5';
+} from './core.js?v=3.3.0';
+import { actions } from './actions.js?v=3.3.0';
+import { messageNode, renderStream } from './messages.js?v=3.3.0';
+import { profileDialog, roomSettingsDialog, newDmDialog, newRoomDialog, joinRoomDialog, inviteDialog } from './modals.js?v=3.3.0';
 
 /* ── chat list + rail ────────────────────────────────────────────────── */
 

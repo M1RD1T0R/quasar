@@ -1,9 +1,11 @@
 # QUASAR for Android
 
 The Android app is a **Trusted Web Activity**: a thin, signed shell that opens
-the QUASAR site full-screen, with no address bar. It is not a separate app — the
-chat, calls and notifications all come from the server. The site must be online
-for the app to work.
+the QUASAR site full-screen, with no address bar. Chat and calls come from the
+site, while native Android notifications use Firebase Cloud Messaging. The site
+must be online for the app to work.
+
+Firebase setup is described in [`FIREBASE-NOTIFICATIONS.md`](FIREBASE-NOTIFICATIONS.md).
 
 ## Files here
 
@@ -12,6 +14,7 @@ for the app to work.
 | `twa-manifest.json` | The Android app's configuration: package id, host, colours, icons, version |
 | `expected-signing-fingerprint.txt` | The SHA-256 of the certificate the installed app was signed with |
 | `.gitignore` | Keeps the keystore and the generated Android project out of git |
+| `firebase-overlay/` | Native Firebase notification and direct-reply code injected into the generated project |
 
 `signingKey.path` points at `./android.keystore`. **That file is not in this
 repository and must never be.** CI recreates it from a secret and deletes it
@@ -34,7 +37,9 @@ repository secrets under **Settings → Secrets and variables → Actions**:
 |---|---|
 | `ANDROID_KEYSTORE_BASE64` | the `signing.keystore` file, base64 encoded |
 | `ANDROID_KEYSTORE_PASSWORD` | the key store password |
+| `ANDROID_KEY_ALIAS` | the signing key alias |
 | `ANDROID_KEY_PASSWORD` | the key password |
+| `GOOGLE_SERVICES_JSON` | the Firebase Android `google-services.json` contents |
 
 To encode the keystore:
 

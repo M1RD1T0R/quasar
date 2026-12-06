@@ -6,6 +6,7 @@
 *.pem
 signing-key-info.txt
 SECRETS-SETUP.txt
+google-services.json
 
 # The generated Android project is build output, not source.
 app/

@@ -1,4 +1,4 @@
-import { S, api } from './core.js?v=3.2.5';
+import { S, api } from './core.js?v=3.3.0';
 
 /* Two sockets: one for the open conversation (full events), one "inbox" for
  * every other room (activity pings → unread badges). If WebSockets are blocked

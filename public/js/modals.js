@@ -3,9 +3,9 @@ import {
   PALETTE, applyPrefs, savePrefs, contextMenu,
   ownerTag, staffTag, nitroTag, bannerStyle, uploadBlob, refreshEmoji, NITRO, mb, prepareImage, probeImage,
   enablePush, disablePush, pushSupported,
-} from './core.js?v=3.2.5';
-import { actions } from './actions.js?v=3.2.5';
-import { ALL, openEmojiPicker } from './emoji.js?v=3.2.5';
+} from './core.js?v=3.3.0';
+import { actions } from './actions.js?v=3.3.0';
+import { ALL, openEmojiPicker } from './emoji.js?v=3.3.0';
 
 /* ── generic modal ───────────────────────────────────────────────────── */
 
@@ -1360,7 +1360,10 @@ function appearancePane(pane) {
 
 function notificationsPane(pane) {
   const perm = ('Notification' in window) ? Notification.permission : 'unsupported';
-  const status = el('p', { class: 'sp-note', text: `Browser permission: ${perm}` });
+  const status = el('p', {
+    class: 'sp-note',
+    text: S.nativePush ? 'Android app notifications: on' : `Browser permission: ${perm}`,
+  });
   pane.append(
     el('h4', { text: 'Notifications' }),
     el('p', { class: 'sp-note', text: 'Per-conversation settings live in that conversation’s settings.' }),
@@ -1368,12 +1371,14 @@ function notificationsPane(pane) {
     toggleRow('Ring for incoming calls', 'Ring and vibrate when a friend calls you.',
       S.prefs.callRing !== false, on => savePrefs({ callRing: on })),
     toggleRow('Notifications on this device', 'Get a notification even when QUASAR is closed.',
-      S.prefs.desktopNotifications, async on => {
+      S.nativePush || S.prefs.desktopNotifications, async on => {
         if (on) {
           try {
-            await enablePush();
+            if (!S.nativePush) await enablePush();
             savePrefs({ desktopNotifications: true });
-            status.textContent = pushSupported()
+            status.textContent = S.nativePush
+              ? 'On. QUASAR Android notifications are active on this device.'
+              : pushSupported()
               ? 'On. This device is registered — you will get notifications with the app closed.'
               : 'On.';
             toast('Notifications on', 'ok');
@@ -1384,6 +1389,11 @@ function notificationsPane(pane) {
             throw err;
           }
         } else {
+          if (S.nativePush) {
+            await api('/api/push/fcm/unsubscribe', { method: 'POST', body: {} });
+            S.nativePush = false;
+            store.del('nativePush');
+          }
           await disablePush();
           savePrefs({ desktopNotifications: false });
           status.textContent = 'Off on this device.';
