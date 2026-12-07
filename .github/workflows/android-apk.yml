@@ -19,8 +19,8 @@ jobs:
       BUBBLEWRAP_CLI_VERSION: 1.28.1
       PWA_URL: https://quasar-chat.bonto.page
       MANIFEST_PATH: /manifest.webmanifest
-      APP_VERSION_NAME: '3.3.0'
-      APP_VERSION_CODE: '30300'
+      APP_VERSION_NAME: '3.4.0'
+      APP_VERSION_CODE: '30400'
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}

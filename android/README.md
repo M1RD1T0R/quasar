@@ -14,7 +14,7 @@ Firebase setup is described in [`FIREBASE-NOTIFICATIONS.md`](FIREBASE-NOTIFICATI
 | `twa-manifest.json` | The Android app's configuration: package id, host, colours, icons, version |
 | `expected-signing-fingerprint.txt` | The SHA-256 of the certificate the installed app was signed with |
 | `.gitignore` | Keeps the keystore and the generated Android project out of git |
-| `firebase-overlay/` | Native Firebase notification and direct-reply code injected into the generated project |
+| `firebase-overlay/` | Native Firebase notification, direct-reply, and call-action code injected into the generated project |
 
 `signingKey.path` points at `./android.keystore`. **That file is not in this
 repository and must never be.** CI recreates it from a secret and deletes it
@@ -90,7 +90,7 @@ app on the device.
 
 ## Version numbers
 
-`appVersion` is the human-readable version (`3.2.0`). `appVersionCode` is the
+`appVersion` is the human-readable version (`3.4.0`). `appVersionCode` is the
 integer Android compares; it must increase for an update to install. Bump it
 before each release.
 

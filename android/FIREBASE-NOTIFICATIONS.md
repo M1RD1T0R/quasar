@@ -39,7 +39,18 @@ the server send FCM messages and must stay secret.
 
 ## What happens after setup
 
-The Android build adds the Firebase Messaging service, a QUASAR notification
-channel, and a direct Reply action. The app registers its device token with
-QUASAR on the first launch after the new APK is installed. Existing Web Push
-subscriptions remain available for normal browsers.
+The Android build adds the Firebase Messaging service, QUASAR message and call
+notification channels, a direct Reply action, and incoming-call actions. When
+the app is closed, an incoming call shows a high-priority call notification
+with Answer and Decline. The full-screen call view opens QUASAR and shows the
+incoming-call screen; Answer joins the call and Decline stops the ringing.
+
+The app registers its device token with QUASAR on the first launch after the
+new APK is installed. Existing Web Push subscriptions remain available for
+normal browsers.
+
+Firebase delivers the ring and notification only. The voice itself travels
+over WebRTC between the two devices. Calls work on most networks with the
+built-in STUN servers. For restrictive mobile networks, set the optional
+`TURN_URLS`, `TURN_USERNAME`, and `TURN_CREDENTIAL` site variables as described
+in `DEPLOY.md`; Firebase does not relay call audio.

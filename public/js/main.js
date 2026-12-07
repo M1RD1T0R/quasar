@@ -3,29 +3,32 @@ import {
   paintAvatar, avatarNode, PALETTE, isScrolledNearBottom, debounce, fullTime, contextMenu,
   hideContextMenu, memberByUsername, uploadBlob, loadNitro, refreshEmoji, emojiCatalogue, NITRO, mb,
   refreshPush, registerFcmToken,
-} from './core.js?v=3.3.1';
-import { actions } from './actions.js?v=3.3.1';
-import { ALL, QUICK, openEmojiPicker, closeEmojiPicker, searchEmoji, rememberEmoji } from './emoji.js?v=3.3.1';
+} from './core.js?v=3.4.0';
+import { actions } from './actions.js?v=3.4.0';
+import { ALL, QUICK, openEmojiPicker, closeEmojiPicker, searchEmoji, rememberEmoji } from './emoji.js?v=3.4.0';
 import {
   startRealtime, watchRoom, connectInbox, closeInbox, stopRealtime, sendWatch, startPolling,
   resumeRealtime, pauseRealtime, hasLiveInbox,
-} from './realtime.js?v=3.3.1';
+} from './realtime.js?v=3.4.0';
 import {
   renderStream, appendMessage, replaceMessage, markDeleted, paintReactions, closeLightbox,
-} from './messages.js?v=3.3.1';
+} from './messages.js?v=3.4.0';
 import {
   renderChatList, renderMeBar, renderFriendsView, renderSavedView, renderMembersPanel,
   renderThreadsPanel, renderPinsPanel, renderSearchPanel, openThreadPanel, closeRightPanel,
   renderHome,
-} from './panels.js?v=3.3.1';
+} from './panels.js?v=3.4.0';
 import {
   modal, closeModal, newRoomDialog, joinRoomDialog, newDmDialog, inviteDialog, pollDialog,
   statusDialog, profileDialog, roomSettingsDialog, settingsDialog, notificationsWelcome,
-} from './modals.js?v=3.3.1';
-import { startCall, handleCallEvent, callHotkeys, inCall, hangUp } from './calls.js?v=3.3.1';
+} from './modals.js?v=3.4.0';
+import {
+  startCall, handleCallEvent, callHotkeys, inCall, hangUp,
+  openIncomingPushCall, acceptPushCall,
+} from './calls.js?v=3.4.0';
 
 const ANDROID_PACKAGE_ID = 'app.netlify.quasar_chats.twa';
-const MIN_ANDROID_VERSION = '3.3.0';
+const MIN_ANDROID_VERSION = '3.4.0';
 
 function versionAtLeast(current, required) {
   const parse = value => String(value).split(/[.-]/).map(part => /^\d+$/.test(part) ? Number(part) : 0);
@@ -222,7 +225,9 @@ async function registerNativePushFromUrl() {
   const params = new URLSearchParams(location.search);
   const token = params.get('_notifyToken');
   if (!token) return false;
-  const cleanUrl = location.pathname + location.hash;
+  params.delete('_notifyToken');
+  const search = params.toString();
+  const cleanUrl = location.pathname + (search ? '?' + search : '') + location.hash;
   history.replaceState({}, '', cleanUrl);
   try {
     await registerFcmToken(token);
@@ -231,6 +236,43 @@ async function registerNativePushFromUrl() {
   } catch {
     return false;
   }
+}
+
+async function handleCallActionFromUrl() {
+  const params = new URLSearchParams(location.search);
+  const action = params.get('_callAction');
+  if (!action) return false;
+  const payload = {
+    callId: params.get('_callId'),
+    callerId: params.get('_callCallerId'),
+    callerName: params.get('_callName'),
+    callerAvatar: params.get('_callAvatar'),
+    callToken: params.get('_callToken'),
+    video: params.get('_callVideo') === 'true',
+  };
+  for (const key of ['_callAction', '_callId', '_callCallerId', '_callName', '_callAvatar', '_callToken', '_callVideo']) {
+    params.delete(key);
+  }
+  const search = params.toString();
+  history.replaceState({}, '', location.pathname + (search ? '?' + search : '') + location.hash);
+  if (action === 'decline') {
+    await api('/api/push/call-action', {
+      method: 'POST',
+      auth: false,
+      body: {
+        token: payload.callToken,
+        callId: payload.callId,
+        callerId: payload.callerId,
+        action: 'decline',
+      },
+    }).catch(() => {});
+    return true;
+  }
+  if (action === 'open') {
+    openIncomingPushCall(payload);
+    return true;
+  }
+  return acceptPushCall(payload);
 }
 
 async function enterApp(res) {
@@ -254,6 +296,7 @@ async function enterApp(res) {
   renderMeBar();
   renderChatList();
   connectInbox();
+  await handleCallActionFromUrl();
 
   const code = hashCode();
   if (code) await openRoom(code);
@@ -1165,7 +1208,7 @@ function wireUI() {
   // caches /api or /ws, so messages and sessions always come from the network).
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js?v=3.3.1').catch(() => { /* not fatal */ });
+      navigator.serviceWorker.register('/sw.js?v=3.4.0').catch(() => { /* not fatal */ });
     });
   }
 

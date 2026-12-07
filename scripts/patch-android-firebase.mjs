@@ -76,6 +76,19 @@ replaceFile(path.join(appDir, 'src/main/AndroidManifest.xml'), source => {
       "$1\n\n    <uses-permission android:name=\"android.permission.INTERNET\"/>",
     );
   }
+  for (const permission of [
+    'android.permission.POST_NOTIFICATIONS',
+    'android.permission.USE_FULL_SCREEN_INTENT',
+    'android.permission.VIBRATE',
+    'android.permission.WAKE_LOCK',
+  ]) {
+    if (!next.includes(`android:name="${permission}"`)) {
+      next = next.replace(
+        /(<manifest\b[^>]*>)/,
+        `$1\n\n    <uses-permission android:name="${permission}"/>`,
+      );
+    }
+  }
   if (!next.includes('android:name=".FcmMessagingService"')) {
     next = next.replace(
       /(\s*)(<\/application>)/,
@@ -93,12 +106,18 @@ replaceFile(path.join(appDir, 'src/main/AndroidManifest.xml'), source => {
       "$1    <receiver android:name=\".NotificationReplyReceiver\" android:exported=\"false\"/>\n$1$2",
     );
   }
+  if (!next.includes('android:name=".CallActionReceiver"')) {
+    next = next.replace(
+      /(\s*)(<\/application>)/,
+      "$1    <receiver android:name=\".CallActionReceiver\" android:exported=\"false\"/>\n$1$2",
+    );
+  }
   return next;
 });
 
 fs.writeFileSync(
   path.join(appDir, 'proguard-rules.pro'),
-  '-keep class app.netlify.quasar_chats.twa.** { *; }\n',
+  `-keep class ${manifest.packageId}.** { *; }\n`,
 );
 
 console.log(`Patched Firebase native notifications into ${projectDir}`);

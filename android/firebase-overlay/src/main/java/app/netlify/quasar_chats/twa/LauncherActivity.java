@@ -14,6 +14,7 @@ public class LauncherActivity
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        cancelCallNotification(getIntent());
         if (Build.VERSION.SDK_INT > Build.VERSION_CODES.O) {
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
         }
@@ -24,6 +25,19 @@ public class LauncherActivity
                     new String[]{Manifest.permission.POST_NOTIFICATIONS},
                     NOTIFICATION_PERMISSION_REQUEST);
         }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        cancelCallNotification(intent);
+    }
+
+    private void cancelCallNotification(Intent intent) {
+        int callNotificationId = intent == null
+                ? 0
+                : intent.getIntExtra("quasar_call_notification_id", 0);
+        if (callNotificationId != 0) NotificationHelper.cancel(this, callNotificationId);
     }
 
     @Override

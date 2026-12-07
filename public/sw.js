@@ -10,18 +10,18 @@
  *    cache, and the old one is deleted. It also means opening the app twice
  *    costs the site owner nothing the second time.
  */
-const VERSION = 'quasar-74314703acee';
+const VERSION = 'quasar-6302ec5902e3';
 const SHELL = [
   '/',
-  '/styles.css?v=3.3.1',
-  '/js/main.js?v=3.3.1',
-  '/js/core.js?v=3.3.1',
-  '/js/emoji.js?v=3.3.1',
-  '/js/realtime.js?v=3.3.1',
-  '/js/actions.js?v=3.3.1',
-  '/js/messages.js?v=3.3.1',
-  '/js/modals.js?v=3.3.1',
-  '/js/panels.js?v=3.3.1',
+  '/styles.css?v=3.4.0',
+  '/js/main.js?v=3.4.0',
+  '/js/core.js?v=3.4.0',
+  '/js/emoji.js?v=3.4.0',
+  '/js/realtime.js?v=3.4.0',
+  '/js/actions.js?v=3.4.0',
+  '/js/messages.js?v=3.4.0',
+  '/js/modals.js?v=3.4.0',
+  '/js/panels.js?v=3.4.0',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
@@ -98,7 +98,8 @@ self.addEventListener('push', event => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; }
   catch { data = { title: 'QUASAR', body: event.data ? event.data.text() : '' }; }
-  const title = 'QUASAR';
+  const call = data.kind === 'call';
+  const title = call && data.callerName ? `${data.callerName} is calling` : 'QUASAR';
   const mention = data.mention === true;
   event.waitUntil((async () => {
     // Group per conversation: a busy chat updates one notification instead of
@@ -115,11 +116,28 @@ self.addEventListener('push', event => {
       badge: data.badge || '/icons/icon-192.png',
       tag,
       renotify: true,
-      requireInteraction: mention,
+      requireInteraction: mention || call,
       silent: false,
       timestamp: Date.now(),
-      data: { url: data.url || '/', roomCode: data.roomCode || null, count, mention },
-      actions: data.roomCode
+      data: {
+        url: data.url || '/',
+        roomCode: data.roomCode || null,
+        count,
+        mention,
+        kind: call ? 'call' : 'message',
+        callId: data.callId || null,
+        callerId: data.callerId || null,
+        callerName: data.callerName || '',
+        callerAvatar: data.callerAvatar || '',
+        video: data.video === true || data.video === 'true',
+        callToken: data.callToken || null,
+      },
+      actions: call
+        ? [
+          { action: 'answer', title: 'Answer' },
+          { action: 'decline', title: 'Decline' },
+        ]
+        : data.roomCode
         ? [
           { action: 'reply', title: 'Reply', type: 'text', placeholder: 'Reply' },
           { action: 'open', title: 'Open' },
@@ -142,6 +160,43 @@ self.addEventListener('notificationclick', event => {
   event.notification.close();
   const info = event.notification.data || {};
   const url = info.url || '/';
+  if (info.kind === 'call') {
+    const action = event.action || 'open';
+    event.waitUntil((async () => {
+      if (action === 'decline') {
+        try {
+          await fetch('/api/push/call-action', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              token: info.callToken,
+              callId: info.callId,
+              callerId: info.callerId,
+              action: 'decline',
+            }),
+          });
+        } catch { /* the call timeout will clean it up */ }
+        return;
+      }
+      const targetUrl = new URL(url, self.location.origin);
+      targetUrl.searchParams.set('_callAction', action === 'answer' ? 'accept' : 'open');
+      if (info.callId) targetUrl.searchParams.set('_callId', info.callId);
+      if (info.callerId) targetUrl.searchParams.set('_callCallerId', info.callerId);
+      if (info.callerName) targetUrl.searchParams.set('_callName', info.callerName);
+      if (info.callerAvatar) targetUrl.searchParams.set('_callAvatar', info.callerAvatar);
+      if (info.callToken) targetUrl.searchParams.set('_callToken', info.callToken);
+      if (info.video) targetUrl.searchParams.set('_callVideo', 'true');
+      const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const target = all[0];
+      if (target) {
+        try { await target.navigate(targetUrl.href); } catch { /* older browsers */ }
+        await target.focus();
+      } else {
+        await self.clients.openWindow(targetUrl.href);
+      }
+    })());
+    return;
+  }
   const markRead = event.action === 'read';
   const reply = typeof event.reply === 'string' ? event.reply.trim() : '';
   const sendReply = event.action === 'reply' && reply && info.roomCode && info.replyToken;

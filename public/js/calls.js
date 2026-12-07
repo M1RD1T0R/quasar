@@ -1,5 +1,5 @@
-import { S, api, el, toast, paintAvatar, ping } from './core.js?v=3.3.1';
-import { sendCall, hasLiveInbox } from './realtime.js?v=3.3.1';
+import { S, api, el, toast, paintAvatar, ping } from './core.js?v=3.4.0';
+import { sendCall, hasLiveInbox } from './realtime.js?v=3.4.0';
 
 /**
  * Voice calls and screen sharing, Discord-style.
@@ -50,7 +50,10 @@ function signal(action, extra = {}) {
   // offer and ICE candidates wait for the server to acknowledge the invite.
   const immediate = action === 'invite' || action === 'end' || action === 'decline';
   if (!call.ready && !immediate) { outbox.push(frame); return true; }
-  if (!sendCall(frame) && action === 'signal') { outbox.push(frame); }
+  if (!sendCall(frame)) {
+    if (immediate) return false;
+    outbox.push(frame);
+  }
   return true;
 }
 
@@ -60,16 +63,40 @@ window.addEventListener('quasar:inbox-open', () => { if (call?.ready) flushOutbo
 function flushOutbox() {
   const queued = outbox;
   outbox = [];
-  for (const frame of queued) sendCall(frame);
+  for (const frame of queued) {
+    if (!sendCall(frame)) outbox.push(frame);
+  }
+}
+
+async function postCallAction(action, payload, reason = '') {
+  if (!payload?.callToken) return false;
+  try {
+    await api('/api/push/call-action', {
+      method: 'POST',
+      auth: false,
+      body: {
+        token: payload.callToken,
+        callId: payload.callId,
+        callerId: payload.callerId,
+        action,
+        reason,
+      },
+    });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 async function loadConfig() {
   if (iceConfig) return iceConfig;
   try {
     const res = await api('/api/calls/config');
-    iceConfig = res.iceServers?.length ? res : { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+    iceConfig = res.iceServers?.length ? res : {
+      iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }],
+    };
   } catch {
-    iceConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+    iceConfig = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] };
   }
   return iceConfig;
 }
@@ -85,7 +112,8 @@ export async function startCall(peer) {
 
   call = {
     id: 'c' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36),
-    peer, role: 'caller', state: 'ringing', startedAt: 0, ready: false,
+    peer, role: 'caller', state: 'ringing', startedAt: 0, ready: false, actionToken: null,
+    remoteOfferApplied: false, initialAnswering: false,
   };
   outbox = [];
   muted = false; deafened = false;
@@ -123,6 +151,7 @@ export async function acceptCall() {
   }
   clearTimeout(ringTimeout);
   call.state = 'connecting';
+  call.initialAnswering = true;
   dismissRing();
   renderDock();
   await buildPeer();
@@ -132,13 +161,71 @@ export async function acceptCall() {
   const queuedOffer = call.pendingOffer;
   const queuedIce = call.pendingIce || [];
   call.pendingOffer = null; call.pendingIce = [];
-  if (queuedOffer) { pendingIce.push(...queuedIce); await applyOffer(queuedOffer); }
-  else pendingIce.push(...queuedIce);
+  try {
+    if (queuedOffer) { pendingIce.push(...queuedIce); await applyOffer(queuedOffer); }
+    else pendingIce.push(...queuedIce);
+  } finally {
+    if (call) call.initialAnswering = false;
+  }
+}
+
+export function openIncomingPushCall(payload) {
+  if (!payload?.callId || !payload?.callerId || call) return false;
+  call = {
+    id: String(payload.callId),
+    peer: {
+      id: String(payload.callerId),
+      displayName: String(payload.callerName || 'Someone'),
+      avatar: payload.callerAvatar || null,
+    },
+    role: 'callee',
+    state: 'incoming',
+    startedAt: 0,
+    ready: true,
+    pendingIce: [],
+    pendingOffer: null,
+    actionToken: payload.callToken || null,
+    remoteOfferApplied: false,
+    initialAnswering: false,
+    video: payload.video === true || payload.video === 'true',
+  };
+  outbox = [];
+  muted = false; deafened = false;
+  showRing();
+  ringTimeout = setTimeout(() => {
+    if (call?.state === 'incoming') {
+      const missed = {
+        callId: call.id,
+        callerId: call.peer.id,
+        callToken: call.actionToken,
+      };
+      if (!signal('decline', { reason: 'missed' })) {
+        void postCallAction('missed', missed);
+      }
+      teardown('missed');
+    }
+  }, 45_000);
+  return true;
+}
+
+export async function acceptPushCall(payload) {
+  if (!payload?.callId || !payload?.callerId) return false;
+  if (!call && !openIncomingPushCall(payload)) return false;
+  if (String(call.id) !== String(payload.callId)) return false;
+  if (call.state === 'incoming') await acceptCall();
+  return call?.state === 'connecting' || call?.state === 'active';
 }
 
 export function declineCall() {
   if (!call) return;
-  signal('decline', { reason: 'declined' });
+  const declined = {
+    callId: call.id,
+    callerId: call.peer.id,
+    callToken: call.actionToken,
+  };
+  if (!signal('decline', { reason: 'declined' })) {
+    void postCallAction('decline', declined);
+  }
   teardown('declined');
 }
 
@@ -160,7 +247,14 @@ function micMessage(err) {
 
 async function getMicrophone() {
   const constraints = {
-    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+    audio: {
+      echoCancellation: true,
+      noiseSuppression: true,
+      autoGainControl: true,
+      channelCount: { ideal: 1 },
+      sampleRate: { ideal: 48000 },
+      sampleSize: { ideal: 16 },
+    },
     video: false,
   };
   try {
@@ -174,6 +268,7 @@ async function getMicrophone() {
 function attachMicrophone() {
   if (!pc || !micStream) return;
   for (const track of micStream.getAudioTracks()) {
+    try { track.contentHint = 'speech'; } catch { /* optional */ }
     track.enabled = !muted;
     const sender = pc.getSenders().find(s => s.track === track);
     if (!sender) pc.addTrack(track, micStream);
@@ -182,7 +277,12 @@ function attachMicrophone() {
 
 async function buildPeer() {
   const cfg = await loadConfig();
-  pc = new RTCPeerConnection({ iceServers: cfg.iceServers, bundlePolicy: 'max-bundle' });
+  pc = new RTCPeerConnection({
+    iceServers: cfg.iceServers,
+    bundlePolicy: 'max-bundle',
+    rtcpMuxPolicy: 'require',
+    iceCandidatePoolSize: 8,
+  });
   pendingIce = [];
   makingOffer = false; ignoreOffer = false; answerPending = false;
 
@@ -191,14 +291,21 @@ async function buildPeer() {
   };
   pc.ontrack = ev => {
     if (ev.track.kind === 'audio') {
-      ensureAudio().srcObject = ev.streams[0] || new MediaStream([ev.track]);
-      ensureAudio().play().catch(() => { /* autoplay: the answer tap already unlocked it */ });
+      const audio = ensureAudio();
+      audio.srcObject = ev.streams[0] || new MediaStream([ev.track]);
+      try { audio.load(); } catch { /* optional */ }
+      const play = () => audio.play().catch(() => { /* autoplay: the answer tap already unlocked it */ });
+      play();
+      audio.addEventListener('canplay', play, { once: true });
     } else {
       showStage(ev.streams[0] || new MediaStream([ev.track]), 'remote');
       ev.track.onended = () => hideStage();
     }
   };
   pc.onnegotiationneeded = async () => {
+    // The callee adds its microphone while accepting. It must answer the
+    // caller's offer instead of racing it with a second offer.
+    if (call?.role === 'callee' && (call.initialAnswering || !call.remoteOfferApplied)) return;
     try {
       makingOffer = true;
       await pc.setLocalDescription();
@@ -242,6 +349,7 @@ async function applyOffer(desc) {
   answerPending = desc.type === 'answer';
   try {
     await pc.setRemoteDescription(desc);
+    if (call) call.remoteOfferApplied = true;
   } finally { answerPending = false; }
   await flushIce();
   if (desc.type === 'offer') {
@@ -268,12 +376,24 @@ export async function handleCallEvent(ev) {
     call = {
       id: ev.callId, peer: ev.caller || { id: ev.from, displayName: 'Someone' },
       role: 'callee', state: 'incoming', startedAt: 0, ready: true, pendingIce: [],
+      actionToken: ev.callToken || null,
+      remoteOfferApplied: false, initialAnswering: false,
     };
     outbox = [];
     muted = false; deafened = false;
     showRing();
     ringTimeout = setTimeout(() => {
-      if (call?.state === 'incoming') { sendCall({ action: 'decline', callId: call.id, to: String(call.peer.id), reason: 'missed' }); teardown('missed'); }
+      if (call?.state === 'incoming') {
+        const missed = {
+          callId: call.id,
+          callerId: call.peer.id,
+          callToken: call.actionToken,
+        };
+        if (!signal('decline', { reason: 'missed' })) {
+          void postCallAction('missed', missed);
+        }
+        teardown('missed');
+      }
     }, 45_000);
     return;
   }
@@ -440,6 +560,10 @@ function teardown() {
 function ensureAudio() {
   if (!remoteAudio) {
     remoteAudio = el('audio', { id: 'callAudio', autoplay: true, playsinline: true });
+    remoteAudio.autoplay = true;
+    remoteAudio.playsInline = true;
+    remoteAudio.muted = false;
+    remoteAudio.volume = 1;
     remoteAudio.style.display = 'none';
     document.body.append(remoteAudio);
   }

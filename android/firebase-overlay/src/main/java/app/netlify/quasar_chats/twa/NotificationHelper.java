@@ -7,6 +7,7 @@ import android.os.Build;
 
 final class NotificationHelper {
     static final String CHANNEL_ID = "quasar_messages";
+    static final String CALL_CHANNEL_ID = "quasar_calls";
 
     private NotificationHelper() {}
 
@@ -22,5 +23,19 @@ final class NotificationHelper {
         channel.enableVibration(true);
         channel.setShowBadge(true);
         manager.createNotificationChannel(channel);
+
+        NotificationChannel callChannel = new NotificationChannel(
+                CALL_CHANNEL_ID,
+                "QUASAR calls",
+                NotificationManager.IMPORTANCE_HIGH);
+        callChannel.setDescription("Incoming QUASAR voice calls");
+        callChannel.enableVibration(true);
+        manager.createNotificationChannel(callChannel);
+    }
+
+    static void cancel(Context context, int notificationId) {
+        NotificationManager manager =
+                (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (manager != null) manager.cancel(notificationId);
     }
 }

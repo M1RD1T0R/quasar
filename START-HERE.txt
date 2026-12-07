@@ -49,7 +49,7 @@ WHAT'S NEW IN THIS DROP
    give it its own window and taskbar icon.
 
 The web update needs no keys. Native Android notifications need the
-two Firebase values listed in QUASAR-UPDATE-3.3.0.md.
+two Firebase values listed in QUASAR-UPDATE-3.4.0.md.
 
 
 PUBLISH THIS UPDATE (one step, on your phone)
@@ -330,7 +330,7 @@ turn the toggle on. From a normal Safari tab iOS will not allow it.
 ANDROID: works in Chrome and in your installed QUASAR app.
 
 Web Push needs no keys. The Android app needs Firebase; the two
-values are listed in QUASAR-UPDATE-3.3.0.md.
+values are listed in QUASAR-UPDATE-3.4.0.md.
 
 
 ================================================================
