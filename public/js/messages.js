@@ -2,9 +2,9 @@ import {
   S, $, el, esc, api, toast, ping, clockTime, fullTime, dayKey, dayLabel,
   fileSize, avatarNode, paintAvatar, contextMenu, isScrolledNearBottom, memberById, messageTime, ownerTag, staffTag,
   emojiCatalogue, emojiImage, guardEmojiImages, NITRO,
-} from './core.js?v=3.3.0';
-import { actions } from './actions.js?v=3.3.0';
-import { openEmojiPicker, QUICK } from './emoji.js?v=3.3.0';
+} from './core.js?v=3.3.1';
+import { actions } from './actions.js?v=3.3.1';
+import { openEmojiPicker, QUICK } from './emoji.js?v=3.3.1';
 
 const GROUP_WINDOW_MS = 5 * 60_000;
 
@@ -207,6 +207,7 @@ function hideMessageTools() {
 }
 
 document.addEventListener('pointerdown', e => {
+  if (e.pointerType && e.pointerType !== 'mouse') document.documentElement.dataset.touch = 'true';
   if (!e.target.closest?.('.msg-tools')) hideMessageTools();
 }, true);
 document.addEventListener('scroll', hideMessageTools, true);
@@ -469,7 +470,6 @@ export function messageNode(m, prev) {
     if (m.deleted) return;
     if (window.matchMedia('(hover: none)').matches) {
       e.preventDefault();
-      revealTools();
       return;
     }
     e.preventDefault();

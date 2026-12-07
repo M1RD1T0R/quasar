@@ -3,26 +3,26 @@ import {
   paintAvatar, avatarNode, PALETTE, isScrolledNearBottom, debounce, fullTime, contextMenu,
   hideContextMenu, memberByUsername, uploadBlob, loadNitro, refreshEmoji, emojiCatalogue, NITRO, mb,
   refreshPush, registerFcmToken,
-} from './core.js?v=3.3.0';
-import { actions } from './actions.js?v=3.3.0';
-import { ALL, QUICK, openEmojiPicker, closeEmojiPicker, searchEmoji, rememberEmoji } from './emoji.js?v=3.3.0';
+} from './core.js?v=3.3.1';
+import { actions } from './actions.js?v=3.3.1';
+import { ALL, QUICK, openEmojiPicker, closeEmojiPicker, searchEmoji, rememberEmoji } from './emoji.js?v=3.3.1';
 import {
   startRealtime, watchRoom, connectInbox, closeInbox, stopRealtime, sendWatch, startPolling,
   resumeRealtime, pauseRealtime, hasLiveInbox,
-} from './realtime.js?v=3.3.0';
+} from './realtime.js?v=3.3.1';
 import {
   renderStream, appendMessage, replaceMessage, markDeleted, paintReactions, closeLightbox,
-} from './messages.js?v=3.3.0';
+} from './messages.js?v=3.3.1';
 import {
   renderChatList, renderMeBar, renderFriendsView, renderSavedView, renderMembersPanel,
   renderThreadsPanel, renderPinsPanel, renderSearchPanel, openThreadPanel, closeRightPanel,
   renderHome,
-} from './panels.js?v=3.3.0';
+} from './panels.js?v=3.3.1';
 import {
   modal, closeModal, newRoomDialog, joinRoomDialog, newDmDialog, inviteDialog, pollDialog,
   statusDialog, profileDialog, roomSettingsDialog, settingsDialog, notificationsWelcome,
-} from './modals.js?v=3.3.0';
-import { startCall, handleCallEvent, callHotkeys, inCall, hangUp } from './calls.js?v=3.3.0';
+} from './modals.js?v=3.3.1';
+import { startCall, handleCallEvent, callHotkeys, inCall, hangUp } from './calls.js?v=3.3.1';
 
 const ANDROID_PACKAGE_ID = 'app.netlify.quasar_chats.twa';
 const MIN_ANDROID_VERSION = '3.3.0';
@@ -270,15 +270,21 @@ async function signOut() {
 
 function scrollChatToLatest() {
   const stream = $('#stream');
-  if (stream) stream.scrollTop = stream.scrollHeight;
+  if (!stream) return;
+  const previous = stream.style.scrollBehavior;
+  stream.style.scrollBehavior = 'auto';
+  stream.scrollTop = stream.scrollHeight;
+  requestAnimationFrame(() => {
+    stream.scrollTop = stream.scrollHeight;
+    stream.style.scrollBehavior = previous;
+  });
 }
 
 function scheduleChatToLatest() {
-  requestAnimationFrame(() => {
-    scrollChatToLatest();
-    requestAnimationFrame(scrollChatToLatest);
-    setTimeout(scrollChatToLatest, 120);
-  });
+  scrollChatToLatest();
+  requestAnimationFrame(scrollChatToLatest);
+  setTimeout(scrollChatToLatest, 80);
+  setTimeout(scrollChatToLatest, 320);
 }
 
 async function openRoom(code) {
@@ -316,7 +322,8 @@ async function openRoom(code) {
     if (S.prefs.showMemberList !== false && data.room.kind === 'group' && window.innerWidth > 1150) {
       renderMembersPanel();
     }
-    $('#input').focus();
+    $('#input').focus({ preventScroll: true });
+    scheduleChatToLatest();
   } catch (err) {
     toast(err.message, 'err');
     showView('empty');
@@ -1158,7 +1165,7 @@ function wireUI() {
   // caches /api or /ws, so messages and sessions always come from the network).
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js?v=3.3.0').catch(() => { /* not fatal */ });
+      navigator.serviceWorker.register('/sw.js?v=3.3.1').catch(() => { /* not fatal */ });
     });
   }
 
