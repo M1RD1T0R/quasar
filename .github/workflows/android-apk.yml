@@ -136,7 +136,37 @@ jobs:
           }
           fs.writeFileSync(configPath, JSON.stringify(config, null, 2) + '\n');
           NODE
-          npx --yes "@bubblewrap/cli@$BUBBLEWRAP_CLI_VERSION" update --skipVersionUpgrade --manifest=twa-manifest.json
+          node <<'NODE'
+          (async () => {
+            const manifestUrl = new URL(process.env.MANIFEST_PATH, process.env.PWA_URL).href;
+            const response = await fetch(manifestUrl, {
+              headers: { accept: 'application/manifest+json' },
+            });
+            const text = await response.text();
+            if (!response.ok) {
+              throw new Error(`Web Manifest ${manifestUrl} returned HTTP ${response.status}.`);
+            }
+            try {
+              JSON.parse(text);
+            } catch {
+              const type = response.headers.get('content-type') || 'unknown';
+              throw new Error(`Web Manifest ${manifestUrl} returned ${type}, not JSON: ${text.slice(0, 80)}`);
+            }
+          })().catch(err => {
+            console.error(err.message);
+            process.exit(1);
+          });
+          NODE
+          for attempt in 1 2 3; do
+            if npx --yes "@bubblewrap/cli@$BUBBLEWRAP_CLI_VERSION" update --skipVersionUpgrade --manifest=twa-manifest.json; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "Bubblewrap could not generate the Android project after 3 attempts." >&2
+              exit 1
+            fi
+            sleep 5
+          done
           node ../scripts/patch-android-firebase.mjs .
           BUBBLEWRAP_KEYSTORE_PASSWORD="$KEYSTORE_PASSWORD" \
           BUBBLEWRAP_KEY_PASSWORD="$KEY_PASSWORD" \
