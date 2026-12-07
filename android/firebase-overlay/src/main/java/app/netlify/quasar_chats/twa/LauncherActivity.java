@@ -1,6 +1,7 @@
 package app.netlify.quasar_chats.twa;
 
 import android.Manifest;
+import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.net.Uri;
