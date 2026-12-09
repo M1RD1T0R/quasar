@@ -2,9 +2,9 @@ import {
   S, $, el, esc, api, toast, ping, clockTime, fullTime, dayKey, dayLabel,
   fileSize, avatarNode, paintAvatar, contextMenu, isScrolledNearBottom, memberById, messageTime, ownerTag, staffTag,
   emojiCatalogue, emojiImage, guardEmojiImages, NITRO,
-} from './core.js?v=3.5.1';
-import { actions } from './actions.js?v=3.5.1';
-import { openEmojiPicker, QUICK } from './emoji.js?v=3.5.1';
+} from './core.js?v=3.5.2';
+import { actions } from './actions.js?v=3.5.2';
+import { openEmojiPicker, QUICK } from './emoji.js?v=3.5.2';
 
 const GROUP_WINDOW_MS = 5 * 60_000;
 
@@ -34,6 +34,7 @@ function attachmentNode(att) {
   }
   const icon = att.mime === 'application/pdf' ? 'PDF'
     : att.mime?.startsWith('text/') ? 'TXT'
+    : att.mime === 'application/vnd.android.package-archive' ? 'APK'
     : att.mime?.includes('zip') ? 'ZIP' : 'FILE';
   return el('a', { class: 'att-file', href: att.url, download: att.filename, target: '_blank', rel: 'noopener' },
     el('div', { class: 'att-icon', text: icon }),

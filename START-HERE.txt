@@ -267,6 +267,7 @@ Both you and realghxzt can gift and take back.
 
 What Nitro gives:
   no QUASAR file-size limit and no QUASAR storage quota
+  .apk files can be shared (only install APKs from people you trust)
   animated profile picture (GIF keeps moving)
   banner picture instead of just a colour
   custom emoji usable in every chat, 200 per chat

@@ -146,6 +146,29 @@ ok('aborted upload is gone', afterAbort.status === 404);
 const anon = await api('/api/upload/start', { method: 'POST', body: { filename: 'x.png', mime: 'image/png', size: 10 } });
 ok('signed-out upload refused', anon.status === 401);
 
+console.log('\n── APK files ──');
+const apkStart = await api('/api/upload/start', {
+  token: a.token, method: 'POST', body: { filename: 'quasar.apk', mime: 'application/octet-stream', size: 1024 },
+});
+ok('Nitro can start an APK upload', apkStart.status === 201, JSON.stringify(apkStart.data).slice(0, 160));
+if (apkStart.status === 201) {
+  const apkPart = await api(`/api/upload/part?id=${apkStart.data.uploadId}&index=0`, {
+    token: a.token, method: 'POST', raw: Buffer.alloc(1024, 3), headers: { 'Content-Type': 'application/octet-stream' },
+  });
+  ok('APK chunk accepted', apkPart.status === 200, String(apkPart.status));
+  const apkDone = await api('/api/upload/finish', { token: a.token, method: 'POST', body: { uploadId: apkStart.data.uploadId } });
+  ok('APK upload finishes', apkDone.status === 201, JSON.stringify(apkDone.data).slice(0, 160));
+  ok('APK MIME is normalized', apkDone.data.mime === 'application/vnd.android.package-archive', String(apkDone.data.mime));
+} else {
+  ok('APK chunk accepted', false, 'upload did not start');
+  ok('APK upload finishes', false, 'upload did not start');
+  ok('APK MIME is normalized', false, 'upload did not start');
+}
+const apkFree = await api('/api/upload/start', {
+  token: b.token, method: 'POST', body: { filename: 'quasar.apk', mime: 'application/octet-stream', size: 1024 },
+});
+ok('without Nitro APK is refused', apkFree.status === 403, String(apkFree.status));
+
 console.log('\n── banner picture ──');
 // A real 1x1 PNG.
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');

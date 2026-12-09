@@ -336,6 +336,7 @@ it elsewhere needs Nitro.
 | Perk | How it works |
 |---|---|
 | Nitro files with no QUASAR limit | `POST /api/upload/start` → `POST /api/upload/part?id=&index=` (4 MB each) → `POST /api/upload/finish`. The server verifies the byte count and keeps the pieces for streamed delivery. A manifest row (`part_index = -1`) holds the filename/type/room so a part request cannot invent its own. Abandoned parts are swept after 6 hours; `POST /api/upload/abort` cleans up immediately. |
+| APK sharing | Nitro accounts can upload `.apk` files. The filename normalizes the MIME to `application/vnd.android.package-archive`; non-Nitro accounts receive `403 APK files need Nitro.` Only install APKs from trusted people and sources. |
 | Animated avatar | GIF/WebP uploads are stored untouched, so `<img>` keeps animating them. |
 | Banner picture | `users.banner_key`, served by the same `/api/files/<key>` route as avatars; `bannerImage` in the public user shape. A colour still works. |
 | Custom emoji in every chat | For Nitro holders the renderer and reaction check look up emoji site-wide; otherwise they are scoped to the room. Emoji files were already readable by any signed-in account, so no storage permission widened. Oldest wins a name clash. |

@@ -1,5 +1,5 @@
-import { S, api, el, toast, paintAvatar, ping } from './core.js?v=3.5.1';
-import { sendCall, hasLiveInbox } from './realtime.js?v=3.5.1';
+import { S, api, el, toast, paintAvatar, ping } from './core.js?v=3.5.2';
+import { sendCall, hasLiveInbox } from './realtime.js?v=3.5.2';
 
 /**
  * Voice calls and screen sharing, Discord-style.
