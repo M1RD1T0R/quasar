@@ -465,9 +465,20 @@ export const PALETTE = ['#8b5cf6', '#22d3ee', '#f472b6', '#22c55e', '#f59e0b', '
 export function paintAvatar(node, entity, { presence = null, size = null } = {}) {
   node.textContent = '';
   node.style.background = entity?.color || '#8b5cf6';
+  node.style.position = 'relative';
+  node.style.overflow = 'hidden';
   if (size) { node.style.width = size + 'px'; node.style.height = size + 'px'; }
   if (entity?.avatar) {
     const img = el('img', { src: entity.avatar, alt: '', loading: 'lazy' });
+    img.style.position = 'absolute';
+    img.style.inset = '0';
+    img.style.width = '100%';
+    img.style.height = '100%';
+    img.style.minHeight = '0';
+    img.style.maxHeight = '100%';
+    img.style.objectFit = 'cover';
+    img.style.display = 'block';
+    img.style.borderRadius = 'inherit';
     img.addEventListener('error', () => { img.remove(); node.textContent = entity.emoji || '🙂'; });
     node.append(img);
   } else {

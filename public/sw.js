@@ -10,18 +10,18 @@
  *    cache, and the old one is deleted. It also means opening the app twice
  *    costs the site owner nothing the second time.
  */
-const VERSION = 'quasar-9cc768df4125';
+const VERSION = 'quasar-2d0e8320875e';
 const SHELL = [
   '/',
-  '/styles.css?v=3.5.0',
-  '/js/main.js?v=3.5.0',
-  '/js/core.js?v=3.5.0',
-  '/js/emoji.js?v=3.5.0',
-  '/js/realtime.js?v=3.5.0',
-  '/js/actions.js?v=3.5.0',
-  '/js/messages.js?v=3.5.0',
-  '/js/modals.js?v=3.5.0',
-  '/js/panels.js?v=3.5.0',
+  '/styles.css?v=3.5.1',
+  '/js/main.js?v=3.5.1',
+  '/js/core.js?v=3.5.1',
+  '/js/emoji.js?v=3.5.1',
+  '/js/realtime.js?v=3.5.1',
+  '/js/actions.js?v=3.5.1',
+  '/js/messages.js?v=3.5.1',
+  '/js/modals.js?v=3.5.1',
+  '/js/panels.js?v=3.5.1',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
