@@ -1,9 +1,10 @@
 # QUASAR for Android
 
-The Android app is a **Trusted Web Activity**: a thin, signed shell that opens
-the QUASAR site full-screen, with no address bar. Chat and calls come from the
-site, while native Android notifications use Firebase Cloud Messaging. The site
-must be online for the app to work.
+The Android app is a signed QUASAR shell. Chat still uses the QUASAR service,
+but calls use a native Android/WebRTC call screen with Answer, Decline, mute,
+deafen, video and screen sharing. The call screen and microphone no longer open
+Chrome or Samsung Browser. Native Android notifications use Firebase Cloud
+Messaging. The site must be online for chat and call signaling to work.
 
 Firebase setup is described in [`FIREBASE-NOTIFICATIONS.md`](FIREBASE-NOTIFICATIONS.md).
 
@@ -90,7 +91,7 @@ app on the device.
 
 ## Version numbers
 
-`appVersion` is the human-readable version (`3.4.0`). `appVersionCode` is the
+`appVersion` is the human-readable version (`3.5.0`). `appVersionCode` is the
 integer Android compares; it must increase for an update to install. Bump it
 before each release.
 

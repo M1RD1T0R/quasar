@@ -40,6 +40,13 @@ WHAT'S NEW IN THIS DROP
    Calls go straight between the two of you. They never pass
    through the site, so they cost no credits and nothing is recorded.
 
+6. PROFILE CHANGE LIMITS
+   Everyone can change their username once every 30 days and their
+   display name once every 2 weeks. The settings screen shows when
+   each one can change again. Saving the same value does not restart
+   the timer, and changing your picture, banner, bio or status does
+   not affect it.
+
 5. THE COMPUTER VERSION
    Same site, same account, same features. On a PC you get the
    conversation list, the chat and the member list side by side,
@@ -49,7 +56,7 @@ WHAT'S NEW IN THIS DROP
    give it its own window and taskbar icon.
 
 The web update needs no keys. Native Android notifications need the
-two Firebase values listed in QUASAR-UPDATE-3.4.0.md.
+two Firebase values listed in QUASAR-UPDATE-3.5.0.md.
 
 
 PUBLISH THIS UPDATE (one step, on your phone)
@@ -259,7 +266,7 @@ That page also lists everyone who has it, with a Remove button.
 Both you and realghxzt can gift and take back.
 
 What Nitro gives:
-  50 MB per file, 500 MB storage per account
+  no QUASAR file-size limit and no QUASAR storage quota
   animated profile picture (GIF keeps moving)
   banner picture instead of just a colour
   custom emoji usable in every chat, 200 per chat
@@ -330,7 +337,7 @@ turn the toggle on. From a normal Safari tab iOS will not allow it.
 ANDROID: works in Chrome and in your installed QUASAR app.
 
 Web Push needs no keys. The Android app needs Firebase; the two
-values are listed in QUASAR-UPDATE-3.4.0.md.
+values are listed in QUASAR-UPDATE-3.5.0.md.
 
 
 ================================================================
@@ -422,7 +429,7 @@ Netlify, never into a chat or a screenshot.
   /api and /ws and break the app.
 - Never tap "Fix it with the agent" on a failed deploy. Publish this
   zip again instead.
-- No calls, no servers/guilds — on purpose. Everything else works.
+- Calls now open in the QUASAR Android app. No servers/guilds — on purpose.
 
 
 OPTIONAL SETTINGS (all have working defaults)
@@ -430,9 +437,7 @@ OPTIONAL SETTINGS (all have working defaults)
   SITE_OWNER_USERNAME   M1RD1T0R    who gets the OWNER badge
   SITE_STAFF_USERNAMES  realghxzt   staff, comma-separated
   INVITE_CODE           (unset)     password required to sign up
-  MAX_UPLOAD_MB         50          Nitro per-file cap
   BASE_UPLOAD_MB        8           everyone else's per-file cap
-  UPLOAD_QUOTA_MB       500         Nitro storage per account
   BASE_QUOTA_MB         200         everyone else's storage
   PROFILE_UPLOAD_MB     150         profile picture/banner per-file cap
   PROFILE_QUOTA_MB      250         profile picture/banner storage per account

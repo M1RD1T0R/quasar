@@ -84,12 +84,12 @@ async function makeRoom(p, name) {
   const heroText = await p.locator('.nitro-hero').innerText();
   ok('says the account has it', /You have Nitro/i.test(heroText), heroText);
   const perkText = await p.locator('.settings-pane').innerText();
-  ok('lists 50 MB files', /50 MB/.test(perkText), perkText.slice(0, 200));
+  ok('lists unlimited files', /no file-size limit/i.test(perkText), perkText.slice(0, 200));
   ok('no gift tools for a non-moderator', !/Gift Nitro \(owner\)/.test(perkText));
   ok('lists animated avatars', /Animated profile picture/i.test(perkText));
   ok('lists banner picture', /Banner picture/i.test(perkText));
   ok('lists emoji everywhere', /every chat/i.test(perkText));
-  ok('is honest about calls', /Voice and video calls/i.test(perkText) && /not part of QUASAR/i.test(perkText));
+  ok('is honest about calls', /Voice and video calls/i.test(perkText) && /available to everyone/i.test(perkText));
   ok('is honest about boosts', /Server boosts/i.test(perkText));
   const offCount = await p.locator('.nitro-perk.off').count();
   ok('three unavailable perks marked', offCount === 3, String(offCount));

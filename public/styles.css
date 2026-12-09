@@ -10,18 +10,19 @@
   --success: #22c55e;
   --warning: #f59e0b;
 
-  --bg-void: #08080f;
-  --bg-deep: #0d0d17;
-  --bg-base: #13131f;
-  --bg-raised: #1a1a2a;
-  --bg-hover: #232338;
-  --bg-active: #2c2c46;
-  --border: #262639;
-  --border-soft: #1e1e2e;
+  --bg-void: #111214;
+  --bg-deep: #1e1f22;
+  --bg-base: #313338;
+  --bg-raised: #2b2d31;
+  --bg-hover: #3a3d44;
+  --bg-active: #43464f;
+  --border: #26272b;
+  --border-soft: #292b30;
 
-  --text: #e9e9f2;
-  --text-dim: #9c9cb8;
-  --text-faint: #6b6b88;
+  --text: #f2f3f5;
+  --text-dim: #b5bac1;
+  --text-faint: #80848e;
+  --text-2: var(--text-dim);
 
   --rail-w: 72px;
   --side-w: 264px;
@@ -847,6 +848,154 @@ html.has-nf-badge .emoji-picker { margin-bottom: var(--nf-badge-h); }
 .avatar-drop-text strong { display: block; font-size: .86em; margin-bottom: 2px; }
 .avatar-drop .avatar-preview { flex: none; }
 
+body { letter-spacing: -.006em; }
+.app { background: var(--bg-base); }
+.btn-primary, .btn-accent, .send-btn, .home-new-btn {
+  background: var(--accent);
+  border: 0;
+  box-shadow: 0 6px 18px rgba(88, 101, 242, .18);
+}
+.btn-primary:hover, .btn-accent:hover, .send-btn:hover, .home-new-btn:hover {
+  background: #6875f5;
+  filter: none;
+}
+.btn-ghost, .icon-btn, .round-btn { border-radius: 8px; }
+.icon-btn:hover, .round-btn:hover { background: var(--bg-hover); }
+.rail {
+  padding: 12px 0 max(12px, env(safe-area-inset-bottom, 0px));
+  gap: 8px;
+}
+.rail-btn, .rail-room {
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: var(--bg-raised);
+  color: var(--text-dim);
+}
+.rail-btn:hover, .rail-room:hover, .rail-btn.active {
+  border-radius: 12px;
+  background: var(--accent);
+  color: #fff;
+}
+.rail-account {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  padding-top: 4px;
+}
+.rail-account .rail-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--text-faint);
+}
+.rail-account .rail-btn:hover { background: var(--bg-hover); color: var(--text); }
+.rail-me {
+  width: 46px;
+  height: 46px;
+  border: 3px solid var(--bg-raised);
+  box-shadow: 0 0 0 1px var(--bg-active);
+  background: var(--bg-raised);
+}
+.rail-me:hover { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.sidebar { background: var(--bg-raised); border-right-color: var(--border); }
+.sidebar-head { padding: 12px; background: var(--bg-raised); }
+.quick-switch {
+  background: var(--bg-deep);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.side-link, .chat-item { border-radius: 8px; }
+.side-link.active, .chat-item.active { background: var(--bg-active); }
+.me-bar {
+  background: var(--bg-deep);
+  border-top-color: var(--border);
+  padding: 10px 12px;
+  gap: 10px;
+}
+.main { background: var(--bg-base); }
+.view-head, .chat-head {
+  background: var(--bg-base);
+  border-bottom-color: var(--border);
+  min-height: 56px;
+  padding: 10px 16px;
+}
+.chat-title h2 { font-size: 1em; }
+.stream { background: var(--bg-base); }
+.msg { padding: 4px 12px; border-radius: 8px; }
+.msg:hover { background: #2e3035; }
+.msg-author { font-weight: 650; }
+.msg-time, .ci-time, .hr-time { color: var(--text-faint); }
+.pinned-bar, .load-older, .reply-bar, .upload-bar, .timeout-bar,
+.att-file, .poll-card, .thread-item, .pin-card, .result-card {
+  background: var(--bg-raised);
+  border-color: var(--border);
+}
+.composer-wrap { padding: 0 16px 16px; }
+.composer {
+  background: #383a40;
+  border-color: transparent;
+  border-radius: 12px;
+  padding: 7px 9px;
+}
+.composer:focus-within { border-color: var(--accent); }
+.composer textarea { font-size: .95em; }
+.composer-hint { padding: 6px 5px 0; }
+.home-body { padding: 18px 20px 30px; }
+.home-row { border-radius: 10px; padding: 11px 12px; }
+.home-row:hover { background: var(--bg-hover); }
+.home-friend {
+  background: var(--bg-raised);
+  border-color: var(--border);
+  border-radius: 12px;
+}
+.home-banner {
+  background: linear-gradient(90deg, rgba(88,101,242,.18), rgba(34,211,238,.08));
+  border-color: var(--border);
+  border-radius: 10px;
+}
+.modal {
+  background: var(--bg-base);
+  border-color: var(--border);
+  border-radius: 14px;
+}
+.modal-head { border-bottom-color: var(--border); }
+.modal-foot { border-top-color: var(--border); }
+.settings-layout { background: var(--bg-base); }
+.settings-nav {
+  background: var(--bg-deep);
+  border-right-color: var(--border);
+  padding: 16px 12px;
+}
+.sn-item { border-radius: 8px; }
+.settings-pane { padding: 22px; }
+.setting-row { padding: 14px 0; }
+.profile-card, .add-friend-box {
+  background: var(--bg-raised);
+  border-color: var(--border);
+  border-radius: 12px;
+}
+.profile-banner { border-radius: 12px 12px 0 0; }
+.avatar-drop, .banner-drop { background: var(--bg-deep); border-color: var(--border); }
+.nitro-hero {
+  background: linear-gradient(135deg, rgba(88,101,242,.2), rgba(124,92,255,.12) 58%, rgba(34,211,238,.08));
+  border-color: rgba(124,92,255,.3);
+  border-radius: 12px;
+}
+.toasts { bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 520px) {
+  .rail { padding-top: max(9px, env(safe-area-inset-top, 0px)); }
+  .rail-account { gap: 8px; }
+  .rail-account .rail-btn { width: 36px; height: 36px; }
+  .rail-me { width: 42px; height: 42px; }
+  .home-body { padding: 12px 12px 30px; }
+  .settings-pane { padding: 16px; }
+}
+
 @media (max-width: 1150px) {
   .right-panel { position: absolute; right: 0; top: 0; bottom: 0; z-index: 20; box-shadow: var(--shadow); }
   .chat-body { position: relative; }
@@ -1021,7 +1170,7 @@ html.has-nf-badge .emoji-picker { margin-bottom: var(--nf-badge-h); }
   overflow: hidden; position: relative;
 }
 .ci-avatar img, .hf-avatar img, .hr-avatar img, .msg-avatar img,
-.chat-avatar img, .me-avatar img, .profile-avatar img {
+.chat-avatar img, .me-avatar img, .profile-avatar img, .rail-me img {
   position: absolute; inset: 0;
   width: 100%; height: 100%; min-height: 0; max-height: 100%;
   object-fit: cover; display: block; border-radius: inherit;

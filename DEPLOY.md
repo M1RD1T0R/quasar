@@ -204,13 +204,19 @@ Add them under **Site configuration → Environment variables**, with the
 | `SITE_OWNER_USERNAME` | `M1RD1T0R` | Which account gets the gold **OWNER** badge. Change it only if your handle is different. |
 | `SITE_STAFF_USERNAMES` | `realghxzt` | Comma-separated accounts seeded as **STAFF** (red badge). The owner can promote others in the UI. |
 | `INVITE_CODE` | *(unset)* | If set, signup requires this code — good for a friends-only site. You invent the value; it is not issued by anyone. |
-| `MAX_UPLOAD_MB` | `50` | Per-file cap **with Nitro**, in MB. Files above `UPLOAD_PART_MB` arrive in parts. |
 | `BASE_UPLOAD_MB` | `8` | Per-file cap **without Nitro**, in MB |
 | `UPLOAD_PART_MB` | `4` | Size of one upload request. Keep it under Netlify's ~6 MB buffered-request cap. |
-| `UPLOAD_QUOTA_MB` | `500` | Storage per account **with Nitro**, in MB |
 | `BASE_QUOTA_MB` | `200` | Storage per account **without Nitro**, in MB |
 | `PROFILE_UPLOAD_MB` | `150` | Per-file cap for profile pictures and banner pictures only |
 | `PROFILE_QUOTA_MB` | `250` | Storage per account for profile pictures and banner pictures |
+
+### Profile change limits
+
+Every account, including the owner and staff, can change their username once
+every 30 days and their display name once every 14 days. The API enforces both
+timers and the Settings screen shows the next allowed date. Saving the same
+username or display name does not restart a timer; avatar, banner, bio and
+status changes do not affect either timer.
 | `EMOJI_PER_ROOM` | `200` | Custom emoji per chat with Nitro (50 without) |
 | `FREE_NITRO` | *(off)* | Set to `on` to give every account Nitro again |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | *(generated)* | Web Push identity. Generated once on first subscribe and stored in `app_settings`; set these only to pin a specific key pair. |
@@ -310,8 +316,8 @@ server read the same numbers.
 
 | | With Nitro | Without |
 |---|---|---|
-| Per file | 50 MB | 8 MB |
-| Storage per account | 500 MB | 200 MB |
+| Per file | no QUASAR limit | 8 MB |
+| Storage per account | no QUASAR quota | 200 MB |
 | Custom emoji per chat | 200, usable in every chat | 50, usable in that chat only |
 | Message length | 4000 | 2000 |
 | Banner | picture or colour | colour |
@@ -329,7 +335,7 @@ it elsewhere needs Nitro.
 
 | Perk | How it works |
 |---|---|
-| 50 MB files, 500 MB per account | `POST /api/upload/start` → `POST /api/upload/part?id=&index=` (4 MB each) → `POST /api/upload/finish`. The server joins the parts, verifies the byte count, writes one file and deletes the parts. A manifest row (`part_index = -1`) holds the filename/type/room so a part request cannot invent its own. Abandoned parts are swept after 6 hours; `POST /api/upload/abort` cleans up immediately. |
+| Nitro files with no QUASAR limit | `POST /api/upload/start` → `POST /api/upload/part?id=&index=` (4 MB each) → `POST /api/upload/finish`. The server verifies the byte count and keeps the pieces for streamed delivery. A manifest row (`part_index = -1`) holds the filename/type/room so a part request cannot invent its own. Abandoned parts are swept after 6 hours; `POST /api/upload/abort` cleans up immediately. |
 | Animated avatar | GIF/WebP uploads are stored untouched, so `<img>` keeps animating them. |
 | Banner picture | `users.banner_key`, served by the same `/api/files/<key>` route as avatars; `bannerImage` in the public user shape. A colour still works. |
 | Custom emoji in every chat | For Nitro holders the renderer and reaction check look up emoji site-wide; otherwise they are scoped to the room. Emoji files were already readable by any signed-in account, so no storage permission widened. Oldest wins a name clash. |

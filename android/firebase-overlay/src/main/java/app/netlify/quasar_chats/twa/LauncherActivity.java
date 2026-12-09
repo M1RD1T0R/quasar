@@ -49,6 +49,9 @@ public class LauncherActivity
         String token = getSharedPreferences("quasar_native", MODE_PRIVATE)
                 .getString("fcm_token", "");
         if (token.isEmpty()) return uri;
-        return uri.buildUpon().appendQueryParameter("_notifyToken", token).build();
+        return uri.buildUpon()
+                .appendQueryParameter("_notifyToken", token)
+                .appendQueryParameter("_nativeCalls", "1")
+                .build();
     }
 }

@@ -77,9 +77,9 @@ ok('ordinary account keeps 50 emoji', bLimits.data.emojiPerRoom === 50);
 ok('ordinary account cannot use emoji everywhere', bLimits.data.emojiAnywhere === false);
 const perks = await api('/api/nitro', { token: a.token });
 ok('nitro endpoint answers', perks.status === 200 && perks.data.enabled === true);
-ok('reports 50 MB uploads', perks.data.uploads?.maxBytes === 50 * 1024 * 1024, JSON.stringify(perks.data.uploads));
+ok('reports unlimited uploads', perks.data.uploads?.unlimited === true && perks.data.uploads?.quotaUnlimited === true, JSON.stringify(perks.data.uploads));
 ok('reports 4 MB parts', perks.data.uploads?.partBytes === 4 * 1024 * 1024);
-ok('reports 500 MB quota', perks.data.uploads?.quotaMb === 500);
+ok('reports no Nitro storage quota', perks.data.uploads?.quotaMb === null);
 ok('reports 200 emoji per chat', perks.data.emojiPerRoom === 200);
 ok('reports 4000 character messages', perks.data.messageChars === 4000);
 
@@ -102,19 +102,25 @@ for (let i = 0; i < start.data.parts; i++) {
 }
 ok('every part accepted', partStatuses.every(s => s === 200), partStatuses.join(','));
 const finished = await api('/api/upload/finish', { token: a.token, method: 'POST', body: { uploadId: start.data.uploadId } });
-ok('finish assembles the file', finished.status === 201 && finished.data.size === size, JSON.stringify(finished.data).slice(0, 120));
+ok('finish completes the file', finished.status === 201 && finished.data.size === size, JSON.stringify(finished.data).slice(0, 120));
 ok('keeps the filename', finished.data.filename === 'clip.mp4');
 ok('keeps the type', finished.data.mime === 'video/mp4');
 const back = await api('/api/files/' + finished.data.key, { token: a.token });
 ok('download is byte-identical', back.status === 200 && Buffer.isBuffer(back.data) && back.data.equals(bytes));
-const partsLeft = await api('/api/upload/finish', { token: a.token, method: 'POST', body: { uploadId: start.data.uploadId } });
-ok('parts are cleaned up', partsLeft.status === 404);
+const ranged = await fetch(BASE + '/api/files/' + finished.data.key, {
+  headers: { Authorization: 'Bearer ' + a.token, Range: 'bytes=100-199' },
+});
+const rangedBytes = Buffer.from(await ranged.arrayBuffer());
+ok('range request returns part of the file', ranged.status === 206 && rangedBytes.equals(bytes.subarray(100, 200)), String(ranged.status));
+const retry = await api('/api/upload/finish', { token: a.token, method: 'POST', body: { uploadId: start.data.uploadId } });
+ok('finish can be retried safely', retry.status === 200 && retry.data.key === finished.data.key, JSON.stringify(retry.data).slice(0, 120));
 
 console.log('\n── upload guards ──');
-const tooBig = await api('/api/upload/start', {
+const huge = await api('/api/upload/start', {
   token: a.token, method: 'POST', body: { filename: 'huge.zip', mime: 'application/zip', size: 500 * 1024 * 1024 },
 });
-ok('over 50 MB refused', tooBig.status === 413);
+ok('500 MB Nitro upload starts', huge.status === 201 && huge.data.parts === 125000, JSON.stringify(huge.data).slice(0, 120));
+await api('/api/upload/abort', { token: a.token, method: 'POST', body: { uploadId: huge.data.uploadId } });
 const badType = await api('/api/upload/start', {
   token: a.token, method: 'POST', body: { filename: 'x.exe', mime: 'application/x-msdownload', size: 1024 },
 });

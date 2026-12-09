@@ -180,8 +180,9 @@ export async function api(path, { method = 'GET', body, raw, headers = {}, auth 
 /** Real limits, refreshed from /api/nitro after sign-in. */
 export const NITRO = {
   enabled: false, maxBytes: 8 * 1024 * 1024, partBytes: 4 * 1024 * 1024, quotaMb: 200,
+  unlimited: false, quotaUnlimited: false,
   emojiPerRoom: 50, emojiAnywhere: false, bannerPicture: false, animatedAvatar: false,
-  nitroMaxBytes: 50 * 1024 * 1024, profileMaxBytes: 150 * 1024 * 1024,
+  nitroMaxBytes: Number.MAX_SAFE_INTEGER, profileMaxBytes: 150 * 1024 * 1024,
   profileQuotaMb: 250, messageChars: 2000,
 };
 
@@ -190,7 +191,9 @@ export async function loadNitro() {
     const info = await api('/api/nitro');
     NITRO.maxBytes = info.uploads?.maxBytes ?? NITRO.maxBytes;
     NITRO.partBytes = info.uploads?.partBytes ?? NITRO.partBytes;
-    NITRO.quotaMb = info.uploads?.quotaMb ?? NITRO.quotaMb;
+    NITRO.quotaMb = info.uploads?.quotaUnlimited ? null : (info.uploads?.quotaMb ?? NITRO.quotaMb);
+    NITRO.unlimited = info.uploads?.unlimited === true;
+    NITRO.quotaUnlimited = info.uploads?.quotaUnlimited === true;
     NITRO.profileMaxBytes = info.uploads?.profileMaxBytes ?? NITRO.profileMaxBytes;
     NITRO.profileQuotaMb = info.uploads?.profileQuotaMb ?? NITRO.profileQuotaMb;
     NITRO.emojiPerRoom = info.emojiPerRoom ?? NITRO.emojiPerRoom;

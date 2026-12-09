@@ -141,12 +141,7 @@ public class FcmMessagingService extends FirebaseMessagingService {
 
         NotificationHelper.createChannel(this);
         int notificationId = tag.hashCode();
-        Uri openUri = callUri("open", callId, callerId, senderName, avatar, callToken, video);
-        Uri answerUri = callUri("accept", callId, callerId, senderName, avatar, callToken, video);
-
-        Intent openIntent = new Intent(this, LauncherActivity.class);
-        openIntent.setData(openUri);
-        openIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        Intent openIntent = callIntent(data, "open");
         openIntent.putExtra("quasar_call_notification_id", notificationId);
         PendingIntent openPendingIntent = PendingIntent.getActivity(
                 this,
@@ -154,9 +149,7 @@ public class FcmMessagingService extends FirebaseMessagingService {
                 openIntent,
                 pendingFlags(PendingIntent.FLAG_UPDATE_CURRENT));
 
-        Intent answerIntent = new Intent(this, LauncherActivity.class);
-        answerIntent.setData(answerUri);
-        answerIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        Intent answerIntent = callIntent(data, "answer");
         answerIntent.putExtra("quasar_call_notification_id", notificationId);
         PendingIntent answerPendingIntent = PendingIntent.getActivity(
                 this,
@@ -199,6 +192,36 @@ public class FcmMessagingService extends FirebaseMessagingService {
 
         NotificationManager manager = getSystemService(NotificationManager.class);
         if (manager != null) manager.notify(notificationId, builder.build());
+    }
+
+    private Intent callIntent(Map<String, String> data, String action) {
+        String nativeToken = value(data, "nativeCallToken", "");
+        Intent intent;
+        if (!nativeToken.isEmpty()) {
+            intent = new Intent(this, NativeCallActivity.class);
+            intent.putExtra("nativeCallToken", nativeToken);
+            intent.putExtra("callToken", value(data, "callToken", ""));
+            intent.putExtra("callId", value(data, "callId", ""));
+            intent.putExtra("callerId", value(data, "callerId", ""));
+            intent.putExtra("callerName", value(data, "callerName", "Someone"));
+            intent.putExtra("callerAvatar", value(data, "callerAvatar", ""));
+            intent.putExtra("video", "true".equals(data.get("video")));
+            intent.putExtra("action", action);
+        } else {
+            intent = new Intent(this, LauncherActivity.class);
+            intent.setData(callUri(
+                    "open".equals(action) ? "open" : "accept",
+                    value(data, "callId", ""),
+                    value(data, "callerId", ""),
+                    value(data, "callerName", "Someone"),
+                    value(data, "callerAvatar", ""),
+                    value(data, "callToken", ""),
+                    "true".equals(data.get("video"))));
+        }
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        return intent;
     }
 
     private static int pendingFlags(int baseFlags) {

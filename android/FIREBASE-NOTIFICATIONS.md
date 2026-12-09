@@ -49,8 +49,9 @@ The app registers its device token with QUASAR on the first launch after the
 new APK is installed. Existing Web Push subscriptions remain available for
 normal browsers.
 
-Firebase delivers the ring and notification only. The voice itself travels
-over WebRTC between the two devices. Calls work on most networks with the
+Firebase delivers the ring and notification only. The native Android call
+screen uses WebRTC, so the voice and video travel directly between the two
+devices. Calls work on most networks with the
 built-in STUN servers. For restrictive mobile networks, set the optional
 `TURN_URLS`, `TURN_USERNAME`, and `TURN_CREDENTIAL` site variables as described
 in `DEPLOY.md`; Firebase does not relay call audio.

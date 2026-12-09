@@ -73,6 +73,92 @@ ok('status saved', prof.data.user?.status === 'idle');
 const viewed = await api(`/api/users/${U('nova')}`, { token: B });
 ok('profile visible to others', viewed.data.user?.pronouns === 'they/them', viewed.data);
 
+console.log('\n── profile change cooldowns ──');
+const cooldownAccount = await api('/api/auth/signup', {
+  method: 'POST',
+  body: { username: U('cooldown'), password: 'stardust123', displayName: 'Cooldown' },
+});
+const D = cooldownAccount.token;
+const originalUsername = U('cooldown');
+const originalDisplayName = 'Cooldown';
+const DAY_MS = 86400000;
+const closeTo = (value, expected) => Math.abs(value - expected) < 5 * 60 * 1000;
+
+const sameProfile = await api('/api/me/profile', {
+  method: 'POST',
+  token: D,
+  body: { username: originalUsername, displayName: originalDisplayName, bio: 'same profile save' },
+});
+ok('same-value profile save succeeds', sameProfile.status === 200, sameProfile.data);
+ok('same-value save starts no cooldowns',
+  sameProfile.data.user?.nextUsernameChangeAt == null && sameProfile.data.user?.nextDisplayNameChangeAt == null,
+  sameProfile.data);
+
+const usernameChanged = await api('/api/me/profile', {
+  method: 'POST',
+  token: D,
+  body: { username: U('cooldown2'), displayName: originalDisplayName },
+});
+const firstUsernameAt = usernameChanged.data.user?.nextUsernameChangeAt;
+ok('first username change succeeds', usernameChanged.status === 200 && usernameChanged.data.user?.username === U('cooldown2'), usernameChanged.data);
+ok('username cooldown lasts 30 days', closeTo(firstUsernameAt, Date.now() + 30 * DAY_MS), usernameChanged.data);
+ok('username change leaves display-name timer clear', usernameChanged.data.user?.nextDisplayNameChangeAt == null, usernameChanged.data);
+
+const usernameBlocked = await api('/api/me/profile', {
+  method: 'POST',
+  token: D,
+  body: { username: U('cooldown3'), displayName: originalDisplayName },
+});
+ok('second username change returns 429', usernameBlocked.status === 429, usernameBlocked.data);
+
+const sameAfterUsername = await api('/api/me/profile', {
+  method: 'POST',
+  token: D,
+  body: { username: usernameChanged.data.user.username, displayName: originalDisplayName, bio: 'same username again' },
+});
+ok('same username does not extend its cooldown',
+  sameAfterUsername.status === 200 && sameAfterUsername.data.user?.nextUsernameChangeAt === firstUsernameAt,
+  sameAfterUsername.data);
+
+const displayChanged = await api('/api/me/profile', {
+  method: 'POST',
+  token: D,
+  body: { username: usernameChanged.data.user.username, displayName: 'Cooldown Renamed' },
+});
+const firstDisplayAt = displayChanged.data.user?.nextDisplayNameChangeAt;
+ok('first display-name change succeeds', displayChanged.status === 200 && displayChanged.data.user?.displayName === 'Cooldown Renamed', displayChanged.data);
+ok('display-name cooldown lasts 14 days', closeTo(firstDisplayAt, Date.now() + 14 * DAY_MS), displayChanged.data);
+ok('display-name change leaves username timer unchanged',
+  displayChanged.data.user?.nextUsernameChangeAt === firstUsernameAt,
+  displayChanged.data);
+
+const displayBlocked = await api('/api/me/profile', {
+  method: 'POST',
+  token: D,
+  body: { displayName: 'Cooldown Again' },
+});
+ok('second display-name change returns 429', displayBlocked.status === 429, displayBlocked.data);
+
+const sameAfterDisplay = await api('/api/me/profile', {
+  method: 'POST',
+  token: D,
+  body: { displayName: 'Cooldown Renamed' },
+});
+ok('same display name does not extend its cooldown',
+  sameAfterDisplay.status === 200 && sameAfterDisplay.data.user?.nextDisplayNameChangeAt === firstDisplayAt,
+  sameAfterDisplay.data);
+
+const appearanceSaved = await api('/api/me/profile', {
+  method: 'POST',
+  token: D,
+  body: { avatarKey: null, bannerKey: null, bio: 'appearance changes stay separate' },
+});
+ok('avatar/banner save succeeds', appearanceSaved.status === 200, appearanceSaved.data);
+ok('avatar/banner save keeps both cooldowns',
+  appearanceSaved.data.user?.nextUsernameChangeAt === firstUsernameAt
+    && appearanceSaved.data.user?.nextDisplayNameChangeAt === firstDisplayAt,
+  appearanceSaved.data);
+
 console.log('\n── friends ──');
 const req1 = await api('/api/friends/request', { method: 'POST', token: A, body: { username: U('lyra') } });
 ok('friend request', req1.status === 201, req1.data);

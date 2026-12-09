@@ -1,5 +1,5 @@
-import { S, api, el, toast, paintAvatar, ping } from './core.js?v=3.4.0';
-import { sendCall, hasLiveInbox } from './realtime.js?v=3.4.0';
+import { S, api, el, toast, paintAvatar, ping } from './core.js?v=3.5.0';
+import { sendCall, hasLiveInbox } from './realtime.js?v=3.5.0';
 
 /**
  * Voice calls and screen sharing, Discord-style.
@@ -103,11 +103,57 @@ async function loadConfig() {
 
 /* ── the call itself ─────────────────────────────────────────────────── */
 
+function nativeCallIntent(action, payload) {
+  const params = new URLSearchParams({
+    action,
+    token: String(payload.token || ''),
+    callToken: String(payload.callToken || ''),
+    callId: String(payload.callId || ''),
+    peerId: String(payload.peerId || ''),
+    peerName: String(payload.peerName || ''),
+    peerAvatar: String(payload.peerAvatar || ''),
+    video: String(payload.video === true),
+  });
+  const fallback = encodeURIComponent(location.href);
+  return `intent://call?${params}#Intent;scheme=quasar-call;package=app.netlify.quasar_chats.twa;S.browser_fallback_url=${fallback};end`;
+}
+
+function launchNativeCall(action, payload) {
+  if (!window.__QUASAR_NATIVE_CALLS) return false;
+  try {
+    location.href = nativeCallIntent(action, payload);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function handCallToNative(peer, video = false) {
+  if (!window.__QUASAR_NATIVE_CALLS) return false;
+  try {
+    const result = await api('/api/calls/native-token', {
+      method: 'POST',
+      body: { to: String(peer.id), video: video === true },
+    });
+    return launchNativeCall('start', {
+      token: result.token,
+      callId: result.callId,
+      peerId: result.peer?.id || peer.id,
+      peerName: result.peer?.displayName || peer.displayName || 'Someone',
+      peerAvatar: result.peer?.avatar || peer.avatar || '',
+      video: result.video === true,
+    });
+  } catch {
+    return false;
+  }
+}
+
 /** Ring a friend. `peer` needs at least { id, displayName }. */
 export async function startCall(peer) {
+  if (!peer?.id) { toast('Could not find that person.', 'err'); return; }
+  if (window.__QUASAR_NATIVE_CALLS && await handCallToNative(peer, false)) return;
   if (!callSupported()) { toast('This browser cannot make calls. Try Chrome, Edge, Firefox or Safari.', 'err'); return; }
   if (call) { toast('You are already in a call.', 'err'); return; }
-  if (!peer?.id) { toast('Could not find that person.', 'err'); return; }
   if (!hasLiveInbox()) { toast('Reconnecting… try the call again in a moment.', 'err'); return; }
 
   call = {
@@ -371,6 +417,15 @@ export async function handleCallEvent(ev) {
   const action = ev.action;
 
   if (action === 'invite') {
+    if (window.__QUASAR_NATIVE_CALLS && ev.nativeCallToken && launchNativeCall('incoming', {
+      token: ev.nativeCallToken,
+      callToken: ev.callToken || '',
+      callId: ev.callId,
+      peerId: ev.caller?.id || ev.from,
+      peerName: ev.caller?.displayName || 'Someone',
+      peerAvatar: ev.caller?.avatar || '',
+      video: ev.video === true,
+    })) return;
     if (call) { sendCall({ action: 'decline', callId: ev.callId, to: String(ev.from), reason: 'busy' }); return; }
     if (S.user?.status === 'dnd') { sendCall({ action: 'decline', callId: ev.callId, to: String(ev.from), reason: 'dnd' }); return; }
     call = {

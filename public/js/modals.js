@@ -3,9 +3,9 @@ import {
   PALETTE, applyPrefs, savePrefs, contextMenu,
   ownerTag, staffTag, nitroTag, bannerStyle, uploadBlob, refreshEmoji, NITRO, mb, prepareImage, probeImage,
   enablePush, disablePush, pushSupported,
-} from './core.js?v=3.4.0';
-import { actions } from './actions.js?v=3.4.0';
-import { ALL, openEmojiPicker } from './emoji.js?v=3.4.0';
+} from './core.js?v=3.5.0';
+import { actions } from './actions.js?v=3.5.0';
+import { ALL, openEmojiPicker } from './emoji.js?v=3.5.0';
 
 /* ── generic modal ───────────────────────────────────────────────────── */
 
@@ -934,6 +934,10 @@ function accountPane(pane) {
 
 function profilePane(pane) {
   const u = S.user;
+  const username = el('input', {
+    type: 'text', value: u.usernameDisplay || u.username, maxlength: '20',
+    spellcheck: 'false', autocomplete: 'username',
+  });
   const display = el('input', { type: 'text', value: u.displayName, maxlength: '32' });
   const pronouns = el('input', { type: 'text', value: u.pronouns || '', maxlength: '24', placeholder: 'e.g. she/her' });
   const bio = el('textarea', { rows: '3', maxlength: '190', placeholder: 'Tell people about yourself' }, u.bio || '');
@@ -978,6 +982,21 @@ function profilePane(pane) {
   }
   const file = el('input', { type: 'file', accept: 'image/*', class: 'hidden' });
   const msg = msgLine();
+  const usernameField = field('Username', username, ' ');
+  const displayField = field('Display name', display, ' ');
+  const cooldownText = (nextAt, period) => nextAt && nextAt > Date.now()
+    ? `Next change ${new Date(nextAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}`
+    : `You can change this now. ${period}`;
+  const updateCooldowns = () => {
+    const current = S.user;
+    username.disabled = !!current.nextUsernameChangeAt && current.nextUsernameChangeAt > Date.now();
+    display.disabled = !!current.nextDisplayNameChangeAt && current.nextDisplayNameChangeAt > Date.now();
+    usernameField.querySelector('.field-hint').textContent =
+      cooldownText(current.nextUsernameChangeAt, 'Username changes are limited to once a month.');
+    displayField.querySelector('.field-hint').textContent =
+      cooldownText(current.nextDisplayNameChangeAt, 'Display-name changes are limited to once every 2 weeks.');
+  };
+  updateCooldowns();
   const DROP_HINT = `Drop an image here, or click to choose. Up to ${profileMaxMb} MB.`;
   const dropHint = el('div', { class: 'field-hint', text: DROP_HINT });
 
@@ -1113,18 +1132,25 @@ function profilePane(pane) {
       : 'Needs Nitro — ask the owner or staff to gift it. Banner colours work for everyone.'),
     bannerRemove,
     field('Banner colour', bannerSwatches),
-    field('Display name', display), field('Pronouns', pronouns), field('About me', bio),
+    usernameField, displayField, field('Pronouns', pronouns), field('About me', bio),
     el('div', { style: 'display:flex;gap:8px;margin-top:6px' },
       el('button', {
         class: 'btn-primary',
         onclick: async () => {
           try {
-            const body = { displayName: display.value, pronouns: pronouns.value, bio: bio.value, emoji, color, banner };
+            const body = {
+              username: username.value,
+              displayName: display.value,
+              pronouns: pronouns.value,
+              bio: bio.value,
+              emoji, color, banner,
+            };
             if (avatarKey !== undefined) body.avatarKey = avatarKey;
             if (bannerKey !== undefined) body.bannerKey = bannerKey;
             const res = await api('/api/me/profile', { method: 'POST', body });
             S.user = { ...S.user, ...res.user };
             window.dispatchEvent(new CustomEvent('quasar:me'));
+            updateCooldowns();
             msg.className = 'modal-msg ok'; msg.textContent = 'Profile saved.';
             paint();
           } catch (err) { msg.className = 'modal-msg err'; msg.textContent = err.message; }
@@ -1141,8 +1167,9 @@ async function nitroPane(pane) {
   const has = info?.enabled === true;
   // Show the Nitro numbers in the perk list either way, so a locked account can
   // see what a gift would actually unlock.
+  const unlimited = info?.uploads?.unlimited === true || info?.uploads?.nitroMaxBytes === Number.MAX_SAFE_INTEGER;
   const maxMb = Math.round((info?.uploads?.nitroMaxBytes ?? 52428800) / 1048576);
-  const quotaMb = 500;
+  const quotaMb = info?.uploads?.quotaUnlimited ? null : (info?.uploads?.quotaMb ?? 500);
   const perRoom = has ? (info?.emojiPerRoom ?? 200) : 200;
   const chars = 4000;
   const nowMb = Math.round((info?.uploads?.maxBytes ?? 8388608) / 1048576);
@@ -1162,7 +1189,12 @@ async function nitroPane(pane) {
         : 'Nitro is a gift. The owner or staff can hand it to whoever they like — ask them.' }),
       info?.enabled ? nitroTag() : el('span', { class: 'nitro-locked', text: 'Not on this account yet' })),
     el('h4', { text: has ? 'What you get' : 'What a gift unlocks' }),
-    perk(`Bigger files — ${maxMb} MB each`, `With ${quotaMb} MB of storage per account. Big files are sent in pieces so they arrive on Netlify.`),
+    perk(
+      unlimited ? 'Bigger files — no file-size limit' : `Bigger files — ${maxMb} MB each`,
+      unlimited
+        ? 'Send large videos and files to friends. Files travel in pieces so they can upload reliably.'
+        : `With ${quotaMb} MB of storage per account. Big files are sent in pieces so they arrive on Netlify.`,
+    ),
     perk('Animated profile picture', 'Upload a GIF or animated WebP and it keeps moving everywhere.'),
     perk('Banner picture', 'Put a photo or GIF at the top of your profile, not just a colour.'),
     perk('Custom emoji in every chat', `Emoji added in one chat work in all of them, including as reactions. Up to ${perRoom} per chat, animated ones included.`),
@@ -1171,8 +1203,8 @@ async function nitroPane(pane) {
     perk('Nitro badge', 'The sparkle badge on your profile, visible to everyone.'),
     has ? null : el('p', { class: 'sp-note', text: `Right now your account has: ${nowMb} MB per file, ${info?.uploads?.quotaMb ?? 200} MB of storage, ${info?.emojiPerRoom ?? 50} custom emoji per chat (usable in that chat only), 2000-character messages, and a banner colour instead of a picture. Everything else in QUASAR is free for everyone.` }),
     el('h4', { text: 'What is not here' }),
-    missing('Voice and video calls', 'Not part of QUASAR — it is a text chat.'),
-    missing('HD screen sharing', 'Needs calls, so it is not included.'),
+    missing('Nitro-only calls', 'Voice and video calls are available to everyone.'),
+    missing('Paid call minutes', 'Calls do not use paid minutes or a Nitro limit.'),
     missing('Server boosts', 'QUASAR has group chats, not servers, so there is nothing to boost.'),
     el('p', { class: 'sp-note', text: 'These are the perks that genuinely work on this site. Anything that would need paid infrastructure was left out on purpose.' }),
   );
