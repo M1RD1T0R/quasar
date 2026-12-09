@@ -1166,7 +1166,7 @@ body { letter-spacing: -.006em; }
    The image is pinned to the circle's own box: a grid item with height:100%
    still grows to the photo's natural height inside an auto-sized grid row,
    which is exactly how a tall portrait ended up 700px high in a 44px circle. */
-.ci-avatar, .hf-avatar, .hr-avatar, .msg-avatar, .chat-avatar, .me-avatar, .profile-avatar {
+.ci-avatar, .hf-avatar, .hr-avatar, .msg-avatar, .chat-avatar, .me-avatar, .profile-avatar, .rail-me {
   overflow: hidden; position: relative;
 }
 .ci-avatar img, .hf-avatar img, .hr-avatar img, .msg-avatar img,
