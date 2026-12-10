@@ -116,6 +116,8 @@ public final class NativeCallEngine implements PeerConnection.Observer {
     private PeerConnectionFactory factory;
     private PeerConnection peer;
     private WebSocket socket;
+    private boolean socketOpen;
+    private final List<JSONObject> pendingSends = new ArrayList<>();
     private AudioSource audioSource;
     private AudioTrack localAudio;
     private VideoSource videoSource;
@@ -182,7 +184,7 @@ public final class NativeCallEngine implements PeerConnection.Observer {
     }
 
     public void accept() {
-        if (ended || info.caller || accepted) return;
+        if (ended || info.caller || (accepted && peer != null)) return;
         accepted = true;
         state("connecting");
         main.removeCallbacks(timeout);
@@ -312,6 +314,10 @@ public final class NativeCallEngine implements PeerConnection.Observer {
             @Override
             public void onOpen(WebSocket webSocket, Response response) {
                 socket = webSocket;
+                socketOpen = true;
+                List<JSONObject> queued = new ArrayList<>(pendingSends);
+                pendingSends.clear();
+                for (JSONObject message : queued) send(message);
                 if (info.caller) {
                     sendAction("invite", null);
                     main.postDelayed(timeout, 45_000);
@@ -605,7 +611,11 @@ public final class NativeCallEngine implements PeerConnection.Observer {
     }
 
     private void send(JSONObject message) {
-        if (socket != null) socket.send(message.toString());
+        if (socket != null && socketOpen) {
+            if (!socket.send(message.toString())) pendingSends.add(message);
+        } else {
+            pendingSends.add(message);
+        }
     }
 
     private void state(String value) {
@@ -710,13 +720,16 @@ public final class NativeCallEngine implements PeerConnection.Observer {
     @Override public void onRemoveStream(MediaStream stream) { }
     @Override public void onDataChannel(DataChannel channel) { }
     @Override public void onRenegotiationNeeded() {
-        if (info.caller && accepted && peer != null && peer.signalingState() == PeerConnection.SignalingState.STABLE) {
+        if (info.caller && peer != null && !offerInFlight
+                && peer.signalingState() == PeerConnection.SignalingState.STABLE) {
             createOffer();
         }
     }
     @Override public void onAddTrack(RtpReceiver receiver, MediaStream[] streams) {
         MediaStreamTrack track = receiver.track();
-        if (track instanceof VideoTrack) {
+        if (track instanceof AudioTrack) {
+            track.setEnabled(true);
+        } else if (track instanceof VideoTrack) {
             remoteVideo = (VideoTrack) track;
             main.post(() -> {
                 if (listener != null) listener.onRemoteVideo(remoteVideo);
@@ -725,7 +738,9 @@ public final class NativeCallEngine implements PeerConnection.Observer {
     }
     @Override public void onTrack(RtpTransceiver transceiver) {
         MediaStreamTrack track = transceiver.getReceiver().track();
-        if (track instanceof VideoTrack) {
+        if (track instanceof AudioTrack) {
+            track.setEnabled(true);
+        } else if (track instanceof VideoTrack) {
             remoteVideo = (VideoTrack) track;
             main.post(() -> {
                 if (listener != null) listener.onRemoteVideo(remoteVideo);

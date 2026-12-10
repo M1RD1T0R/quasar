@@ -3,9 +3,9 @@ import {
   PALETTE, applyPrefs, savePrefs, contextMenu,
   ownerTag, staffTag, nitroTag, bannerStyle, uploadBlob, refreshEmoji, NITRO, mb, prepareImage, probeImage,
   enablePush, disablePush, pushSupported,
-} from './core.js?v=3.5.2';
-import { actions } from './actions.js?v=3.5.2';
-import { ALL, openEmojiPicker } from './emoji.js?v=3.5.2';
+} from './core.js?v=3.5.3';
+import { actions } from './actions.js?v=3.5.3';
+import { ALL, openEmojiPicker } from './emoji.js?v=3.5.3';
 
 /* ── generic modal ───────────────────────────────────────────────────── */
 
@@ -88,6 +88,46 @@ export function joinRoomDialog() {
     body: el('div', {}, field('Room or invite code', code), msg),
     footer: [el('button', { class: 'btn-ghost', onclick: closeModal }, 'Cancel'),
       el('button', { class: 'btn-primary', onclick: submit }, 'Join')],
+  });
+}
+
+export function channelDialog(parentCode, onCreated) {
+  const name = el('input', { type: 'text', placeholder: 'announcements', maxlength: '40' });
+  const type = el('select', {},
+    el('option', { value: 'text' }, 'Text channel'),
+    el('option', { value: 'voice' }, 'Voice channel'));
+  const msg = msgLine();
+  const submit = async () => {
+    const clean = name.value.trim();
+    if (!clean) {
+      msg.className = 'modal-msg err';
+      msg.textContent = 'Give the channel a name.';
+      return;
+    }
+    try {
+      const res = await api(`/api/rooms/${encodeURIComponent(parentCode)}/channels`, {
+        method: 'POST',
+        body: { name: clean, type: type.value },
+      });
+      closeModal();
+      if (onCreated) await onCreated(res);
+    } catch (err) {
+      msg.className = 'modal-msg err';
+      msg.textContent = err.message;
+    }
+  };
+  name.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+  modal({
+    title: 'Add a channel',
+    subtitle: 'Only the Group Owner, Staff, or the App Owner can add official-group channels.',
+    body: el('div', {},
+      field('Channel name', name),
+      field('Channel type', type, 'Voice channels are silent drop-in rooms — joining never rings anyone.'),
+      msg),
+    footer: [
+      el('button', { class: 'btn-ghost', onclick: closeModal }, 'Cancel'),
+      el('button', { class: 'btn-primary', onclick: submit }, 'Create channel'),
+    ],
   });
 }
 
@@ -419,6 +459,29 @@ async function moderationRow(u, refresh) {
       class: 'btn-ghost',
       onclick: () => run('/api/admin/unban', { username: u.username }, 'Any ban lifted.'),
     }, 'Unban'));
+  }
+  if (powers.canDeleteUsers && (powers.owner || (!u.isOwner && !u.isStaff))) {
+    buttons.append(el('button', {
+      class: 'btn-danger',
+      onclick: async () => {
+        const confirmed = prompt(`Delete ${u.displayName}'s account? Type ${u.username} to confirm:`);
+        if (confirmed !== u.username) return;
+        try {
+          await api(`/api/admin/users/${encodeURIComponent(u.username)}/delete`, {
+            method: 'POST',
+            body: { username: u.username, confirm: u.username },
+          });
+          toast('Account deleted.', 'ok');
+          closeModal();
+          if (refresh) await refresh();
+          await actions.refreshRooms();
+          window.dispatchEvent(new CustomEvent('quasar:friends'));
+        } catch (err) {
+          msg.className = 'modal-msg err';
+          msg.textContent = err.message;
+        }
+      },
+    }, 'Delete account'));
   }
   if (!buttons.children.length) return null;
   row.append(buttons, msg);

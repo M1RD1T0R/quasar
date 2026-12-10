@@ -1,5 +1,9 @@
-import { S, api, el, toast, paintAvatar, ping } from './core.js?v=3.5.2';
-import { sendCall, hasLiveInbox } from './realtime.js?v=3.5.2';
+import { S, api, el, toast, paintAvatar, ping } from './core.js?v=3.5.3';
+import { sendCall, hasLiveInbox } from './realtime.js?v=3.5.3';
+import {
+  attachRemoteAudio, detachAllRemoteAudio, getParticipantVolume, setParticipantVolume,
+  setRemoteDeafened,
+} from './audio-routing.js?v=3.5.3';
 
 /**
  * Voice calls and screen sharing, Discord-style.
@@ -25,6 +29,7 @@ let ringTimeout = null;
 let tickTimer = null;
 let ringTone = null;
 let pendingIce = [];
+const orphanSignals = new Map();
 let outbox = [];               // signals held until the server knows the call
 let makingOffer = false;
 let ignoreOffer = false;
@@ -217,6 +222,8 @@ export async function acceptCall() {
 
 export function openIncomingPushCall(payload) {
   if (!payload?.callId || !payload?.callerId || call) return false;
+  const queued = orphanSignals.get(String(payload.callId)) || [];
+  orphanSignals.delete(String(payload.callId));
   call = {
     id: String(payload.callId),
     peer: {
@@ -235,6 +242,10 @@ export function openIncomingPushCall(payload) {
     initialAnswering: false,
     video: payload.video === true || payload.video === 'true',
   };
+  for (const ev of queued) {
+    if (ev.sdp?.type === 'offer') call.pendingOffer = ev.sdp;
+    else if (ev.candidate) (call.pendingIce ||= []).push(ev.candidate);
+  }
   outbox = [];
   muted = false; deafened = false;
   showRing();
@@ -316,8 +327,18 @@ function attachMicrophone() {
   for (const track of micStream.getAudioTracks()) {
     try { track.contentHint = 'speech'; } catch { /* optional */ }
     track.enabled = !muted;
-    const sender = pc.getSenders().find(s => s.track === track);
-    if (!sender) pc.addTrack(track, micStream);
+    track.onended = () => {
+      if (call?.state === 'active') {
+        toast('The microphone disconnected. Reconnecting audio…', 'err');
+        void getMicrophone().then(next => {
+          micStream = next;
+          attachMicrophone();
+        }).catch(() => {});
+      }
+    };
+    const sender = pc.getSenders().find(s => s.track?.kind === 'audio');
+    if (sender && sender.track !== track) sender.replaceTrack(track).catch(() => {});
+    else if (!sender) pc.addTrack(track, micStream);
   }
 }
 
@@ -337,12 +358,11 @@ async function buildPeer() {
   };
   pc.ontrack = ev => {
     if (ev.track.kind === 'audio') {
-      const audio = ensureAudio();
-      audio.srcObject = ev.streams[0] || new MediaStream([ev.track]);
-      try { audio.load(); } catch { /* optional */ }
-      const play = () => audio.play().catch(() => { /* autoplay: the answer tap already unlocked it */ });
-      play();
-      audio.addEventListener('canplay', play, { once: true });
+      const stream = ev.streams[0] || new MediaStream([ev.track]);
+      attachRemoteAudio(call?.peer?.id || 'remote', stream);
+      ev.track.onmute = () => renderDock();
+      ev.track.onunmute = () => renderDock();
+      ev.track.onended = () => renderDock();
     } else {
       showStage(ev.streams[0] || new MediaStream([ev.track]), 'remote');
       ev.track.onended = () => hideStage();
@@ -453,7 +473,15 @@ export async function handleCallEvent(ev) {
     return;
   }
 
-  if (!call || String(ev.callId) !== String(call.id)) return;
+  if (!call || String(ev.callId) !== String(call.id)) {
+    if (action === 'signal') {
+      const key = String(ev.callId || '');
+      const queued = orphanSignals.get(key) || [];
+      queued.push(ev);
+      orphanSignals.set(key, queued.slice(-80));
+    }
+    return;
+  }
 
   if (action === 'invited') {
     call.ready = true;
@@ -535,12 +563,12 @@ export function toggleDeafen() {
   if (next) {
     mutedBeforeDeafen = muted;
     deafened = true;
-    if (remoteAudio) remoteAudio.muted = true;
+    setRemoteDeafened(true);
     if (!muted) setMicMuted(true);
     else renderDock();
   } else {
     deafened = false;
-    if (remoteAudio) remoteAudio.muted = false;
+    setRemoteDeafened(false);
     if (mutedBeforeDeafen === false && muted) setMicMuted(false);
     else renderDock();
     mutedBeforeDeafen = null;
@@ -600,12 +628,12 @@ function teardown() {
   try { shareStream?.getTracks().forEach(t => t.stop()); } catch { /* gone */ }
   try { micStream?.getTracks().forEach(t => t.stop()); } catch { /* gone */ }
   try { pc?.close(); } catch { /* gone */ }
+  detachAllRemoteAudio();
   pc = null; micStream = null; shareStream = null; call = null;
   pendingIce = []; outbox = []; muted = false; deafened = false; mutedBeforeDeafen = null;
   dismissRing();
   hideStage();
   dock?.remove(); dock = null;
-  if (remoteAudio) { remoteAudio.srcObject = null; }
   document.body.classList.remove('in-call');
   window.dispatchEvent(new CustomEvent('quasar:call', { detail: { state: 'idle' } }));
 }
@@ -641,6 +669,16 @@ function buildDock() {
   const deafBtn = el('button', { class: 'call-btn', title: 'Deafen  Alt+D', 'aria-label': 'Deafen' }, '🎧');
   const shareBtn = el('button', { class: 'call-btn', title: 'Share your screen  Alt+S', 'aria-label': 'Share your screen' }, '🖥');
   const endBtn = el('button', { class: 'call-btn end', title: 'Leave call  Alt+Q', 'aria-label': 'Leave call' }, '✕');
+  const volumeLabel = el('span', { class: 'call-volume-label', text: `Volume ${getParticipantVolume(call.peer.id)}%` });
+  const volume = el('input', {
+    class: 'call-volume', type: 'range', min: '0', max: '200', step: '1',
+    value: String(getParticipantVolume(call.peer.id)),
+    'aria-label': `${call.peer.displayName || 'Participant'} volume`,
+  });
+  volume.oninput = () => {
+    setParticipantVolume(call.peer.id, volume.value);
+    volumeLabel.textContent = `Volume ${volume.value}%`;
+  };
 
   micBtn.onclick = () => toggleMute();
   deafBtn.onclick = () => toggleDeafen();
@@ -649,6 +687,7 @@ function buildDock() {
 
   const node = el('div', { class: 'call-dock', id: 'callDock', role: 'region', 'aria-label': 'Call' },
     el('div', { class: 'call-who' }, avatar, el('div', { class: 'call-meta' }, name, status)),
+    el('div', { class: 'call-volume-row' }, volumeLabel, volume),
     el('div', { class: 'call-actions' }, micBtn, deafBtn, shareBtn, endBtn));
   document.body.append(node);
 

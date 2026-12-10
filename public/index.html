@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="QUASAR">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-<link rel="stylesheet" href="/styles.css?v=3.5.2">
+<link rel="stylesheet" href="/styles.css?v=3.5.3">
 </head>
 <body>
 
@@ -223,8 +223,16 @@
         </div>
       </header>
 
+      <nav id="channelBar" class="channel-bar hidden" aria-label="Group channels">
+        <div id="channelList" class="channel-list"></div>
+        <button id="addChannelBtn" class="channel-add hidden" type="button">
+          <span aria-hidden="true">＋</span><span>Add channel</span>
+        </button>
+      </nav>
+
       <div class="chat-body">
         <div class="stream-col">
+          <section id="voicePanel" class="voice-panel hidden" aria-label="Voice channel"></section>
           <div id="pinnedBar" class="pinned-bar hidden"></div>
           <div class="stream" id="stream">
             <button id="loadOlder" class="load-older hidden">Load earlier messages</button>
@@ -312,6 +320,6 @@
 <div id="quickSwitcher" class="qs hidden" role="dialog" aria-label="Quick switcher"></div>
 <div id="dragOverlay" class="drag-overlay hidden"><div>Drop files to attach</div></div>
 
-<script type="module" src="/js/main.js?v=3.5.2"></script>
+<script type="module" src="/js/main.js?v=3.5.3"></script>
 </body>
 </html>

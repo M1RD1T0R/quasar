@@ -2,10 +2,10 @@ import {
   S, $, el, api, toast, store, shortTime, fullTime, relTime, avatarNode, paintAvatar,
   contextMenu, memberById,
   ownerTag, staffTag, nitroTag,
-} from './core.js?v=3.5.2';
-import { actions } from './actions.js?v=3.5.2';
-import { messageNode, renderStream } from './messages.js?v=3.5.2';
-import { profileDialog, roomSettingsDialog, newDmDialog, newRoomDialog, joinRoomDialog, inviteDialog } from './modals.js?v=3.5.2';
+} from './core.js?v=3.5.3';
+import { actions } from './actions.js?v=3.5.3';
+import { messageNode, renderStream } from './messages.js?v=3.5.3';
+import { profileDialog, roomSettingsDialog, newDmDialog, newRoomDialog, joinRoomDialog, inviteDialog } from './modals.js?v=3.5.3';
 
 /* ── chat list + rail ────────────────────────────────────────────────── */
 
@@ -34,7 +34,9 @@ function chatItem(room) {
 
   const main = el('div', { class: 'ci-main' },
     el('div', { class: 'ci-top' },
-      el('span', { class: 'ci-name chat-item-name', text: info.name }),
+      el('span', { class: 'ci-name chat-item-name' },
+        info.name,
+        room.official ? el('span', { class: 'official-tag small', text: 'OFFICIAL' }) : null),
       el('span', { class: 'ci-time', text: room.lastMessage ? shortTime(room.lastMessage.ts) : '' })));
   const preview = room.lastMessage
     ? (room.lastMessage.by ? `${room.lastMessage.by}: ` : '') + room.lastMessage.body

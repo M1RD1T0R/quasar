@@ -2,9 +2,9 @@ import {
   S, $, el, esc, api, toast, ping, clockTime, fullTime, dayKey, dayLabel,
   fileSize, avatarNode, paintAvatar, contextMenu, isScrolledNearBottom, memberById, messageTime, ownerTag, staffTag,
   emojiCatalogue, emojiImage, guardEmojiImages, NITRO,
-} from './core.js?v=3.5.2';
-import { actions } from './actions.js?v=3.5.2';
-import { openEmojiPicker, QUICK } from './emoji.js?v=3.5.2';
+} from './core.js?v=3.5.3';
+import { actions } from './actions.js?v=3.5.3';
+import { openEmojiPicker, QUICK } from './emoji.js?v=3.5.3';
 
 const GROUP_WINDOW_MS = 5 * 60_000;
 
@@ -151,7 +151,8 @@ function pollNode(m) {
   poll.options.forEach((label, i) => {
     const count = tally.counts[i] || 0;
     const pct = total ? Math.round((count / total) * 100) : 0;
-    const voted = (tally.voters[i] || []).includes(String(S.user.id));
+    const voters = tally.voters[i] || [];
+    const voted = voters.some(v => String(v?.id ?? v) === String(S.user.id));
     const btn = el('button', {
       class: 'poll-opt' + (voted ? ' voted' : ''),
       disabled: closed,
@@ -162,12 +163,34 @@ function pollNode(m) {
       el('span', { class: 'poll-pct', text: `${pct}% (${count})` }));
     card.append(btn);
   });
-  card.append(el('div', {
-    class: 'poll-foot',
-    text: `${total} vote${total === 1 ? '' : 's'} · ${poll.multiple ? 'multiple choice' : 'single choice'}`
-      + (closed ? ' · closed' : poll.closesAt ? ` · closes ${fullTime(poll.closesAt)}` : ''),
-  }));
+  card.append(el('div', { class: 'poll-foot' },
+    el('span', {
+      text: `${total} vote${total === 1 ? '' : 's'} · ${poll.multiple ? 'multiple choice' : 'single choice'}`
+        + (closed ? ' · closed' : poll.closesAt ? ` · closes ${fullTime(poll.closesAt)}` : ''),
+    }),
+    el('button', {
+      class: 'poll-votes-btn',
+      onclick: () => showPollVotes(m, S.polls[m.id] || tally),
+    }, 'View Votes')));
   return card;
+}
+
+async function showPollVotes(m, tally) {
+  const { modal } = await import('./modals.js?v=3.5.3');
+  const body = el('div', { class: 'poll-votes' });
+  (m.meta?.poll?.options || []).forEach((label, i) => {
+    const voters = tally.voters?.[i] || [];
+    body.append(el('div', { class: 'poll-vote-group' },
+      el('div', { class: 'poll-vote-option' },
+        el('strong', { text: label }),
+        el('span', { text: `${voters.length} vote${voters.length === 1 ? '' : 's'}` })),
+      voters.length
+        ? el('div', { class: 'poll-voter-list' }, voters.map(v => el('div', { class: 'poll-voter' },
+          el('span', { class: 'poll-voter-name', text: v.displayName || v.usernameDisplay || v.username || 'Someone' }),
+          el('span', { class: 'poll-voter-handle', text: '@' + (v.usernameDisplay || v.username || 'unknown') }))))
+        : el('p', { class: 'empty-note', text: 'No votes yet.' })));
+  });
+  modal({ title: 'Poll votes', subtitle: 'Every username that voted for each option.', body, wide: false });
 }
 
 async function vote(messageId, option) {
@@ -519,6 +542,12 @@ export function renderStream(messages, container, { unreadAt = null } = {}) {
 export function appendMessage(m, { force = false } = {}) {
   const container = $('#messages');
   const stream = $('#stream');
+  const existing = S.messages.find(x => String(x.id) === String(m.id));
+  if (existing) {
+    replaceMessage(m);
+    return;
+  }
+  if (container.querySelector(`[data-msg-id="${m.id}"]`)) return;
   const nearBottom = isScrolledNearBottom(stream);
   const list = S.messages;
   const prev = list.length ? list[list.length - 1] : null;

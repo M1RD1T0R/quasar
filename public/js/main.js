@@ -3,32 +3,36 @@ import {
   paintAvatar, avatarNode, PALETTE, isScrolledNearBottom, debounce, fullTime, contextMenu,
   hideContextMenu, memberByUsername, uploadBlob, loadNitro, refreshEmoji, emojiCatalogue, NITRO, mb,
   refreshPush, registerFcmToken,
-} from './core.js?v=3.5.2';
-import { actions } from './actions.js?v=3.5.2';
-import { ALL, QUICK, openEmojiPicker, closeEmojiPicker, searchEmoji, rememberEmoji } from './emoji.js?v=3.5.2';
+} from './core.js?v=3.5.3';
+import { actions } from './actions.js?v=3.5.3';
+import { ALL, QUICK, openEmojiPicker, closeEmojiPicker, searchEmoji, rememberEmoji } from './emoji.js?v=3.5.3';
 import {
   startRealtime, watchRoom, connectInbox, closeInbox, stopRealtime, sendWatch, startPolling,
   resumeRealtime, pauseRealtime, hasLiveInbox,
-} from './realtime.js?v=3.5.2';
+} from './realtime.js?v=3.5.3';
 import {
   renderStream, appendMessage, replaceMessage, markDeleted, paintReactions, closeLightbox,
-} from './messages.js?v=3.5.2';
+} from './messages.js?v=3.5.3';
 import {
   renderChatList, renderMeBar, renderFriendsView, renderSavedView, renderMembersPanel,
   renderThreadsPanel, renderPinsPanel, renderSearchPanel, openThreadPanel, closeRightPanel,
   renderHome,
-} from './panels.js?v=3.5.2';
+} from './panels.js?v=3.5.3';
 import {
   modal, closeModal, newRoomDialog, joinRoomDialog, newDmDialog, inviteDialog, pollDialog,
-  statusDialog, profileDialog, roomSettingsDialog, settingsDialog, notificationsWelcome,
-} from './modals.js?v=3.5.2';
+  statusDialog, profileDialog, roomSettingsDialog, settingsDialog, notificationsWelcome, channelDialog,
+} from './modals.js?v=3.5.3';
 import {
   startCall, handleCallEvent, callHotkeys, inCall, hangUp,
   openIncomingPushCall, acceptPushCall,
-} from './calls.js?v=3.5.2';
+} from './calls.js?v=3.5.3';
+import {
+  mountVoicePanel, leaveVoiceChannel, handleVoiceEvent, voiceIsActive,
+} from './voice.js?v=3.5.3';
 
 const ANDROID_PACKAGE_ID = 'app.netlify.quasar_chats.twa';
 const MIN_ANDROID_VERSION = '3.5.0';
+const OFFICIAL_GROUP_CODE = 'void-comet-33';
 
 function versionAtLeast(current, required) {
   const parse = value => String(value).split(/[.-]/).map(part => /^\d+$/.test(part) ? Number(part) : 0);
@@ -296,8 +300,8 @@ async function enterApp(res) {
   refreshPush();        // keep this device registered for notifications
   renderMeBar();
   renderChatList();
-  connectInbox();
   await handleCallActionFromUrl();
+  connectInbox();
 
   const code = hashCode();
   if (code) await openRoom(code);
@@ -331,6 +335,27 @@ function scheduleChatToLatest() {
   setTimeout(scrollChatToLatest, 320);
 }
 
+function renderChannelBar(room) {
+  const bar = $('#channelBar');
+  const list = $('#channelList');
+  const add = $('#addChannelBtn');
+  const channels = room?.channels || [];
+  bar.classList.toggle('hidden', !channels.length);
+  add.classList.toggle('hidden', !S.permissions.createChannels);
+  list.textContent = '';
+  for (const channel of channels) {
+    const voice = channel.type === 'voice';
+    list.append(el('button', {
+      class: 'channel-item' + (String(channel.code) === String(S.code) ? ' active' : ''),
+      type: 'button',
+      onclick: () => openRoom(channel.code),
+    },
+      el('span', { class: 'channel-icon', text: voice ? '🔊' : '#' }),
+      el('span', { class: 'channel-name', text: channel.name }),
+      voice ? el('span', { class: 'channel-kind', text: 'VOICE' }) : null));
+  }
+}
+
 async function openRoom(code) {
   code = String(code).toLowerCase();
   // Unknown code: it may be an invite link, so join before loading state.
@@ -346,6 +371,14 @@ async function openRoom(code) {
       return;
     }
   }
+  // The official group is a channel container. Open its text channel instead
+  // of leaving the user on a parent room where regular members cannot post.
+  if (code === OFFICIAL_GROUP_CODE) {
+    const parent = S.rooms.find(r => r.code === OFFICIAL_GROUP_CODE);
+    const chat = parent?.channels?.find(c => String(c.name).toLowerCase() === 'chat');
+    if (chat?.code) code = String(chat.code).toLowerCase();
+  }
+  if (voiceIsActive()) leaveVoiceChannel();
   S.code = code;
   S.messages = []; S.threadMessages = []; S.polls = {}; S.replyTo = null; S.editing = null;
   S.uploads = []; S.hasMore = false; S.seq = 0; S.rev = -1; S.unreadMarker = null;
@@ -390,15 +423,27 @@ function applyRoomState(data, initial = false) {
   // Header
   const isDm = data.room.kind === 'dm';
   const others = (data.members || []).filter(m => String(m.id) !== String(S.user.id));
-  let title = data.room.name, entity = { emoji: data.room.icon || '🌌', color: '#8b5cf6' }, presence = null;
-  if (isDm && others.length === 1) { title = others[0].displayName; entity = others[0]; presence = others[0].presence; }
-  else if (isDm) { title = others.map(o => o.displayName).join(', ') || data.room.name; entity = { emoji: '👥', color: '#8b5cf6' }; }
-  $('#chatName').textContent = title;
+  const channelName = data.room.parentCode ? data.room.name : null;
+  const title = isDm
+    ? (others.length === 1 ? others[0].displayName : others.map(o => o.displayName).join(', ') || data.room.name)
+    : (data.room.parentName || data.room.name);
+  let entity = { emoji: data.room.icon || '🌌', color: '#8b5cf6' }, presence = null;
+  if (isDm && others.length === 1) { entity = others[0]; presence = others[0].presence; }
+  else if (isDm) { entity = { emoji: '👥', color: '#8b5cf6' }; }
+  $('#chatName').textContent = '';
+  $('#chatName').append(document.createTextNode(isDm ? (others.length === 1 ? others[0].displayName : others.map(o => o.displayName).join(', ') || data.room.name) : title));
+  if (data.room.official) $('#chatName').append(el('span', { class: 'official-tag', text: 'QUASAR OFFICIAL' }));
   $('#chatTopic').textContent = isDm
     ? (others.length === 1 ? '@' + (others[0].usernameDisplay || others[0].username) + (others[0].statusText ? ' · ' + others[0].statusText : '') : `${data.members.length} people`)
-    : (data.room.topic || `${data.members.length} members`);
+    : (channelName ? `#${channelName} · ` : '') + (data.room.topic || `${data.members.length} members`);
   paintAvatar($('#chatAvatar'), entity, { presence });
   $('#chatAvatar').classList.toggle('square', !isDm);
+  renderChannelBar(data.room);
+  const voiceMode = data.room.channelType === 'voice';
+  $('#viewChat').classList.toggle('voice-mode', voiceMode);
+  $('#voicePanel').classList.toggle('hidden', !voiceMode);
+  if (voiceMode) mountVoicePanel($('#voicePanel'), data.room);
+  else if (voiceIsActive()) leaveVoiceChannel();
   $('#btnInvite').classList.toggle('hidden', isDm);
   // One-to-one chats can be called; group rooms keep the button out of the way.
   const callPeer = isDm && others.length === 1 ? others[0] : null;
@@ -549,13 +594,24 @@ function autosize() {
 
 function updateComposerState() {
   const timedOut = S.timedOutUntil && S.timedOutUntil > Date.now();
+  const cannotSend = !S.permissions.send;
   const bar = $('#timeoutBar');
-  bar.classList.toggle('hidden', !timedOut);
-  if (timedOut) {
+  const notice = timedOut
+    ? (() => {
     const mins = Math.max(1, Math.ceil((S.timedOutUntil - Date.now()) / 60000));
-    bar.textContent = `You are timed out for another ${mins} minute${mins === 1 ? '' : 's'}.`;
-  }
-  $('#composer').classList.toggle('disabled', !!timedOut);
+      return `You are timed out for another ${mins} minute${mins === 1 ? '' : 's'}.`;
+    })()
+    : cannotSend
+      ? (S.room?.channelType === 'voice'
+        ? 'This is a voice channel. Join the voice room to talk.'
+        : S.room?.official && String(S.room?.name).toLowerCase() !== 'chat'
+          ? 'Only the Group Owner, Staff, or App Owner can post in this channel.'
+          : 'You cannot send messages in this channel.')
+      : '';
+  bar.classList.toggle('hidden', !notice);
+  bar.textContent = notice;
+  $('#composer').classList.toggle('disabled', !!timedOut || cannotSend);
+  $('#pollBtn').classList.toggle('hidden', !S.permissions.createPoll);
   const name = S.room?.kind === 'dm' ? $('#chatName').textContent : (S.room?.name || 'this chat');
   $('#input').placeholder = S.editing ? 'Edit your message…' : `Message ${name}`;
 }
@@ -610,7 +666,13 @@ async function sendMessage() {
     else if (cmd === 'roll') {
       const max = Math.max(2, Math.min(1000, Number(rest) || 100));
       text = `🎲 rolled **${1 + Math.floor(Math.random() * max)}** (1–${max})`;
-    } else if (cmd === 'poll') { pollDialog(p => postPoll(p)); ta.value = ''; autosize(); return; }
+    } else if (cmd === 'poll') {
+      if (!S.permissions.createPoll) {
+        toast('Polls are disabled for regular members in this group.', 'err');
+        return;
+      }
+      pollDialog(p => postPoll(p)); ta.value = ''; autosize(); return;
+    }
   }
 
   if (S.editing) {
@@ -634,7 +696,7 @@ async function sendMessage() {
 
   try {
     const res = await api(`/api/rooms/${S.code}/messages`, { method: 'POST', body: payload });
-    if (!S.messages.some(m => m.id === res.message.id)) appendMessage(res.message, { force: true });
+    if (!S.messages.some(m => String(m.id) === String(res.message.id))) appendMessage(res.message, { force: true });
     S.seq = Math.max(S.seq, res.message.seq);
     ping('out');
     markRead();
@@ -649,7 +711,9 @@ async function sendMessage() {
 async function postPoll(poll) {
   try {
     const res = await api(`/api/rooms/${S.code}/messages`, { method: 'POST', body: { body: '', poll } });
-    appendMessage(res.message, { force: true });
+    if (!S.messages.some(m => String(m.id) === String(res.message.id))) {
+      appendMessage(res.message, { force: true });
+    }
     S.seq = Math.max(S.seq, res.message.seq);
     refreshRooms();
   } catch (err) { toast(err.message, 'err'); }
@@ -780,6 +844,10 @@ function applyAutocomplete(index = acIndex) {
 
 function onRoomEvent(ev) {
   if (ev.type === 'tick') return syncState();        // polling-fallback heartbeat
+  if (String(ev.type).startsWith('voice-')) {
+    handleVoiceEvent(ev);
+    return;
+  }
   if (ev.type === 'message') {
     if (ev.threadId) {
       if (S.thread && String(S.thread.id) === String(ev.threadId)) {
@@ -791,7 +859,7 @@ function onRoomEvent(ev) {
       if (parent) { parent.replyCount = (parent.replyCount || 0) + 1; replaceMessage(parent); }
       return;
     }
-    if (S.messages.some(m => m.id === ev.message.id)) return;
+    if (S.messages.some(m => String(m.id) === String(ev.message.id))) return;
     const mine = String(ev.message.userId) === String(S.user.id);
     appendMessage(ev.message);
     S.seq = Math.max(S.seq, ev.message.seq);
@@ -1122,6 +1190,14 @@ function wireUI() {
     autosize();
   });
   $('#pollBtn').onclick = () => pollDialog(postPoll);
+  $('#addChannelBtn').onclick = () => {
+    const parentCode = S.room?.parentCode || (S.room?.official ? S.room.code : null);
+    if (!parentCode) return;
+    channelDialog(parentCode, async res => {
+      await refreshRooms();
+      await openRoom(res.code);
+    });
+  };
   $('#attachBtn').onclick = () => $('#fileInput').click();
   $('#fileInput').onchange = e => { uploadFiles(e.target.files); e.target.value = ''; };
   $('#jumpBottom').onclick = () => {
@@ -1209,7 +1285,7 @@ function wireUI() {
   // caches /api or /ws, so messages and sessions always come from the network).
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js?v=3.5.2').catch(() => { /* not fatal */ });
+      navigator.serviceWorker.register('/sw.js?v=3.5.3').catch(() => { /* not fatal */ });
     });
   }
 

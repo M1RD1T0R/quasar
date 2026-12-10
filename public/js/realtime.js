@@ -1,4 +1,4 @@
-import { S, api } from './core.js?v=3.5.2';
+import { S, api } from './core.js?v=3.5.3';
 
 /* Two sockets: one for the open conversation (full events), one "inbox" for
  * every other room (activity pings → unread badges). If WebSockets are blocked
@@ -52,6 +52,7 @@ export function watchRoom(code) {
     quietTicks = 0;
     roomRetryDelay = RETRY_MIN;
     setStatus('live');
+    window.dispatchEvent(new CustomEvent('quasar:room-socket-open', { detail: { code } }));
     clearInterval(S.pingTimer);
     S.pingTimer = setInterval(() => {
       if (ws.readyState === 1) ws.send(JSON.stringify({ type: 'ping' }));
@@ -170,6 +171,20 @@ export function sendCall(payload) {
   if (!S.inbox || S.inbox.readyState !== 1) return false;
   try { S.inbox.send(JSON.stringify({ type: 'call', ...payload })); return true; }
   catch { return false; }
+}
+
+/** Silent drop-in voice signalling on the currently open room socket. */
+export function sendVoice(payload) {
+  if (!S.ws || S.ws.readyState !== 1) return false;
+  try {
+    S.ws.send(JSON.stringify({
+      type: 'voice-' + String(payload.action || 'signal').slice(0, 20),
+      ...payload,
+    }));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Tell the inbox which rooms to watch (after joining/creating/leaving). */

@@ -1,4 +1,4 @@
-import { $, el, S, emojiCatalogue, emojiImage } from './core.js?v=3.5.2';
+import { $, el, S, emojiCatalogue, emojiImage } from './core.js?v=3.5.3';
 
 /* Emoji are built from code points at runtime. Writing large literal emoji
  * arrays into source files risks silent character loss in transit. */
