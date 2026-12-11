@@ -118,10 +118,12 @@ kbd {
 .icon-btn:hover { background: var(--bg-hover); color: var(--text); }
 .icon-btn.active { color: var(--accent-2); background: var(--bg-active); }
 #voiceBtn {
-  width: 40px;
-  height: 40px;
-  min-width: 40px;
-  min-height: 40px;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  flex-basis: 28px;
+  padding: 0;
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
@@ -2208,8 +2210,8 @@ html[data-theme="light"] .thread-composer textarea {
 }
 .audio-player audio { display: none; }
 .audio-play-btn {
-  width: 44px;
-  height: 44px;
+  width: 32px;
+  height: 32px;
   flex: none;
   display: inline-grid;
   place-items: center;
@@ -2228,7 +2230,7 @@ html[data-theme="light"] .thread-composer textarea {
   filter: grayscale(.35);
 }
 .audio-play-icon {
-  font-size: 18px;
+  font-size: 15px;
   line-height: 1;
   transform: translateX(1px);
 }
@@ -2248,3 +2250,20 @@ html[data-theme="light"] .thread-composer textarea {
   font-variant-numeric: tabular-nums;
 }
 .audio-player.unavailable .audio-progress { opacity: .35; }
+
+#voiceBtn,
+#voiceBtn.active {
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px !important;
+  min-height: 24px !important;
+  flex-basis: 24px !important;
+  padding: 0 !important;
+  border-radius: 7px !important;
+  transform: none !important;
+}
+
+#voiceBtn svg {
+  width: 15px !important;
+  height: 15px !important;
+}
