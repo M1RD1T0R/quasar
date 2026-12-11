@@ -1,12 +1,12 @@
-import { S, api, el, toast, paintAvatar, ping } from './core.js?v=3.5.3';
-import { sendCall, hasLiveInbox } from './realtime.js?v=3.5.3';
+import { S, api, el, toast, paintAvatar, ping } from './core.js?v=3.5.5';
+import { sendCall, hasLiveInbox } from './realtime.js?v=3.5.5';
 import {
   attachRemoteAudio, detachAllRemoteAudio, getParticipantVolume, setParticipantVolume,
   setRemoteDeafened,
-} from './audio-routing.js?v=3.5.3';
+} from './audio-routing.js?v=3.5.5';
 
 /**
- * Voice calls and screen sharing, Discord-style.
+ * Native in-app voice calls and screen sharing.
  *
  * Audio and the shared screen travel straight between the two browsers over
  * WebRTC. The server only introduces the peers, so a call costs the site owner

@@ -13,6 +13,7 @@
     "test:ui": "node test/ui.test.cjs",
     "test:regressions": "node test/regressions.cjs",
     "test:badge": "node test/badge.cjs",
+    "test:boost": "node test/boost-unlock.test.mjs",
     "test:nitro": "node test/nitro.test.mjs",
     "test:nitro-ui": "node test/nitro-ui.cjs",
     "test:admin": "node test/admin.test.mjs",

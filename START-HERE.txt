@@ -1,5 +1,5 @@
 ================================================================
-  QUASAR 3.2 — what's new, and how to publish it
+  QUASAR 3.5 — what's new, and how to publish it
 ================================================================
 
 WHAT'S NEW IN THIS DROP
@@ -12,7 +12,7 @@ WHAT'S NEW IN THIS DROP
 
 2. DOUBLE-TAP TO REACT
    Tap a message twice on your phone (or double-click it on a
-   computer) and a green checkmark pops onto it, like Discord.
+   computer) and a green checkmark pops onto it with a quick success animation.
    Tap the little checkmark chip to take it back off.
 
 3. NOTIFICATIONS, DONE PROPERLY
@@ -220,7 +220,7 @@ WHAT DOES NOT COME ACROSS
 0. A REAL MESSAGES HOME SCREEN
 ------------------------------
 The home screen used to be just a "Welcome to QUASAR" card. Now it
-looks like Discord's Messages tab:
+uses a focused Messages dashboard:
 
   - "Messages" at the top, with an Add friend button and a + button
   - your friends across the top, with who is online. Tap one to

@@ -10,21 +10,21 @@
  *    cache, and the old one is deleted. It also means opening the app twice
  *    costs the site owner nothing the second time.
  */
-const VERSION = 'quasar-840b0d565cf9';
+const VERSION = 'quasar-67640391736a';
 const SHELL = [
   '/',
-  '/styles.css?v=3.5.4',
-  '/js/main.js?v=3.5.3',
-  '/js/core.js?v=3.5.3',
-  '/js/emoji.js?v=3.5.3',
-  '/js/realtime.js?v=3.5.3',
-  '/js/actions.js?v=3.5.3',
-  '/js/messages.js?v=3.5.3',
-  '/js/modals.js?v=3.5.3',
-  '/js/panels.js?v=3.5.3',
-  '/js/calls.js?v=3.5.3',
-  '/js/audio-routing.js?v=3.5.3',
-  '/js/voice.js?v=3.5.3',
+  '/styles.css?v=3.5.5',
+  '/js/main.js?v=3.5.5',
+  '/js/core.js?v=3.5.5',
+  '/js/emoji.js?v=3.5.5',
+  '/js/realtime.js?v=3.5.5',
+  '/js/actions.js?v=3.5.5',
+  '/js/messages.js?v=3.5.5',
+  '/js/modals.js?v=3.5.5',
+  '/js/panels.js?v=3.5.5',
+  '/js/calls.js?v=3.5.5',
+  '/js/audio-routing.js?v=3.5.5',
+  '/js/voice.js?v=3.5.5',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
@@ -106,7 +106,7 @@ self.addEventListener('push', event => {
   const mention = data.mention === true;
   event.waitUntil((async () => {
     // Group per conversation: a busy chat updates one notification instead of
-    // stacking twenty of them, the way Discord behaves.
+    // stacking twenty of them, so repeated notifications do not pile up.
     const tag = data.tag || 'quasar';
     let count = 1;
     try {

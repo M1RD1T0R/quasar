@@ -1,5 +1,5 @@
 /**
- * Owner / staff / Nitro gifting / site bans / push notifications.
+ * Owner / staff / BOOST gifting / site bans / push notifications.
  *
  *   npm run test:admin
  *
@@ -72,26 +72,31 @@ ok('owner can manage staff', ownerPowers.data.canManageStaff === true);
 const plainPowers = await api('/api/admin/whoami', { token: plain.token });
 ok('ordinary account has no powers', plainPowers.data.moderator === false);
 
-console.log('\n── Nitro is gifted, not automatic ──');
-ok('owner has Nitro', owner.user.nitro === true);
-ok('staff has Nitro', staff.user.nitro === true);
+console.log('\n── BOOST is gifted, not automatic ──');
+ok('owner has BOOST', owner.user.boost === true);
+ok('staff has BOOST', staff.user.boost === true);
 ok('ordinary account does NOT', plain.user.nitro === false, JSON.stringify(plain.user.nitro));
 ok('other account does NOT', other.user.nitro === false);
 const plainNitro = await api('/api/nitro', { token: plain.token });
-ok('nitro endpoint says disabled', plainNitro.data.enabled === false);
+ok('BOOST endpoint says disabled', plainNitro.data.enabled === false);
 ok('and that they cannot gift', plainNitro.data.canGift === false);
 const deny = await api('/api/admin/nitro', { method: 'POST', token: plain.token, body: { username: 'orion', on: true } });
 ok('ordinary account cannot gift', deny.status === 403);
 const gift = await api('/api/admin/nitro', { method: 'POST', token: staff.token, body: { username: 'nova', on: true } });
-ok('staff can gift', gift.status === 200 && gift.data.user.nitro === true);
+ok('staff can gift', gift.status === 200 && gift.data.user.boost === true);
 const afterGift = await api('/api/nitro', { token: plain.token });
 ok('gifted account now has it', afterGift.data.enabled === true && afterGift.data.gifted === true);
+ok('gift starts the unlock celebration', afterGift.data.boostUnlockPending === true);
+const markSeen = await api('/api/boost/unlock-seen', { method: 'POST', token: plain.token });
+ok('recipient can mark the celebration seen', markSeen.status === 200);
+const afterSeen = await api('/api/nitro', { token: plain.token });
+ok('celebration is not shown twice', afterSeen.data.boostUnlockPending === false);
 const roster = await api('/api/admin/nitro', { token: owner.token });
 ok('roster lists the gift', roster.data.people.some(p => p.username === 'nova' && p.giftedBy === 'realghxzt'));
 const ownerGift = await api('/api/admin/nitro', { method: 'POST', token: owner.token, body: { username: 'orion', on: true } });
 ok('owner can gift too', ownerGift.status === 200);
 const take = await api('/api/admin/nitro', { method: 'POST', token: owner.token, body: { username: 'nova', on: false } });
-ok('and take it back', take.data.user.nitro === false);
+ok('and take it back', take.data.user.boost === false);
 const afterTake = await api('/api/nitro', { token: plain.token });
 ok('perks switch off again', afterTake.data.enabled === false);
 const ghostGift = await api('/api/admin/nitro', { method: 'POST', token: owner.token, body: { username: 'nobody_here', on: true } });

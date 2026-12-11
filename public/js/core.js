@@ -12,7 +12,7 @@ export const S = {
   messages: [],
   polls: {},
   emoji: [],
-  allEmoji: [],          // free Nitro: every custom emoji on the site
+  allEmoji: [],          // BOOST: every custom emoji on the site
   lastReadSeq: 0,
   unreadMarker: null,
   hasMore: false,
@@ -101,7 +101,7 @@ export function fullTime(ts) {
     hour: '2-digit', minute: '2-digit',
   });
 }
-/** Discord-style header stamp: "Today at 16:12", "Yesterday at 16:12", else date. */
+/** Conversation header stamp: "Today at 16:12", "Yesterday at 16:12", else date. */
 export function messageTime(ts) {
   const d = new Date(ts), now = new Date();
   const days = Math.floor((new Date(now.getFullYear(), now.getMonth(), now.getDate())
@@ -175,7 +175,7 @@ export async function api(path, { method = 'GET', body, raw, headers = {}, auth 
 }
 
 
-/* ── free Nitro ───────────────────────────────────────────────────────── */
+/* ── BOOST ───────────────────────────────────────────────────────────── */
 
 /** Real limits, refreshed from /api/nitro after sign-in. */
 export const NITRO = {
@@ -183,7 +183,7 @@ export const NITRO = {
   unlimited: false, quotaUnlimited: false,
   emojiPerRoom: 50, emojiAnywhere: false, bannerPicture: false, animatedAvatar: false,
   nitroMaxBytes: Number.MAX_SAFE_INTEGER, profileMaxBytes: 150 * 1024 * 1024,
-  profileQuotaMb: 250, messageChars: 2000,
+  profileQuotaMb: 250, messageChars: 2000, boostUnlockPending: false,
 };
 
 export async function loadNitro() {
@@ -204,6 +204,7 @@ export async function loadNitro() {
     NITRO.animatedAvatar = info.animatedAvatar === true;
     NITRO.nitroMaxBytes = info.uploads?.nitroMaxBytes ?? NITRO.nitroMaxBytes;
     NITRO.canGift = info.canGift === true;
+    NITRO.boostUnlockPending = info.boostUnlockPending === true;
   } catch { /* defaults are fine */ }
   return NITRO;
 }
@@ -220,20 +221,41 @@ export function staffTag(opts = {}) {
   });
 }
 
-/** The Nitro badge. Gifted by the owner or staff. */
-export function nitroTag(opts = {}) {
+/** The original QUASAR BOOST emblem: a comet lifting through an orbit. */
+export function boostEmblem(opts = {}) {
+  const size = opts.hero ? 'hero' : (opts.large ? 'large' : (opts.small ? 'small' : ''));
   return el('span', {
-    class: 'nitro-tag' + (opts.small ? ' small' : ''),
-    title: 'Nitro — gifted by the owner or staff',
-    text: opts.small ? String.fromCodePoint(0x2728) : String.fromCodePoint(0x2728) + ' NITRO',
+    class: 'boost-emblem ' + size,
+    'aria-hidden': 'true',
+    html: `<svg viewBox="0 0 64 64" role="img">
+      <defs>
+        <linearGradient id="boostCore" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#67e8f9"/><stop offset=".48" stop-color="#a78bfa"/><stop offset="1" stop-color="#f472b6"/>
+        </linearGradient>
+      </defs>
+      <ellipse cx="32" cy="32" rx="27" ry="11" fill="none" stroke="url(#boostCore)" stroke-width="2.2" opacity=".52" transform="rotate(-28 32 32)"/>
+      <path d="M35.8 7.5 18.2 34.1h10.2L25.9 56.5 46.2 28.1H35.6z" fill="url(#boostCore)"/>
+      <circle cx="32" cy="32" r="5.2" fill="#fff" opacity=".9"/>
+    </svg>`,
   });
 }
 
-/** Every custom emoji, this chat's first. Nitro lets you use them anywhere. */
+/** The BOOST badge. Gifted by the owner or staff. */
+export function boostTag(opts = {}) {
+  return el('span', {
+    class: 'boost-tag nitro-tag' + (opts.small ? ' small' : ''),
+    title: 'BOOST — gifted by the owner or staff',
+  }, boostEmblem({ small: opts.small }), opts.small ? null : el('span', { text: 'BOOST' }));
+}
+
+/** Compatibility alias for older modules and tests. */
+export const nitroTag = boostTag;
+
+/** Every custom emoji, this chat's first. BOOST lets you use them anywhere. */
 export function emojiCatalogue() {
   const out = [];
   const seen = new Set();
-  // Without Nitro you can use this chat's emoji only (you can still SEE others).
+  // Without BOOST you can use this chat's emoji only (you can still SEE others).
   const pool = NITRO.emojiAnywhere ? [...(S.emoji || []), ...(S.allEmoji || [])] : (S.emoji || []);
   for (const e of pool) {
     if (!e || seen.has(e.name)) continue;

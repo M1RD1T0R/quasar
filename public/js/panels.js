@@ -1,11 +1,11 @@
 import {
   S, $, el, api, toast, store, shortTime, fullTime, relTime, avatarNode, paintAvatar,
   contextMenu, memberById,
-  ownerTag, staffTag, nitroTag,
-} from './core.js?v=3.5.3';
-import { actions } from './actions.js?v=3.5.3';
-import { messageNode, renderStream } from './messages.js?v=3.5.3';
-import { profileDialog, roomSettingsDialog, newDmDialog, newRoomDialog, joinRoomDialog, inviteDialog } from './modals.js?v=3.5.3';
+  ownerTag, staffTag, boostTag,
+} from './core.js?v=3.5.5';
+import { actions } from './actions.js?v=3.5.5';
+import { messageNode, renderStream } from './messages.js?v=3.5.5';
+import { profileDialog, roomSettingsDialog, newDmDialog, newRoomDialog, joinRoomDialog, inviteDialog } from './modals.js?v=3.5.5';
 
 /* ── chat list + rail ────────────────────────────────────────────────── */
 
@@ -125,7 +125,7 @@ export function renderChatList() {
 
 /* ── Messages home (the list you see before opening a chat) ──────────── */
 
-/** One Discord-style row: avatar, name, last message, time, unread pill. */
+/** One conversation row: avatar, name, last message, time, unread pill. */
 function homeRow(room) {
   const isDm = room.kind === 'dm';
   const info = isDm ? dmDisplay(room)
@@ -140,7 +140,7 @@ function homeRow(room) {
   const nameLine = el('div', { class: 'hr-name' }, el('span', { class: 'hr-name-text', text: info.name }));
   if (person && person.isOwner) nameLine.append(ownerTag({ small: true }));
   else if (person && person.isStaff) nameLine.append(staffTag({ small: true }));
-  if (person && person.nitro) nameLine.append(nitroTag({ small: true }));
+  if (person && (person.boost ?? person.nitro)) nameLine.append(boostTag({ small: true }));
   if (!isDm) nameLine.append(el('span', { class: 'hr-kind', text: 'group' }));
   const preview = room.lastMessage
     ? (room.lastMessage.by ? `${room.lastMessage.by}: ` : '') + room.lastMessage.body

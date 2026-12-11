@@ -3,32 +3,32 @@ import {
   paintAvatar, avatarNode, PALETTE, isScrolledNearBottom, debounce, fullTime, contextMenu,
   hideContextMenu, memberByUsername, uploadBlob, loadNitro, refreshEmoji, emojiCatalogue, NITRO, mb,
   refreshPush, registerFcmToken,
-} from './core.js?v=3.5.3';
-import { actions } from './actions.js?v=3.5.3';
-import { ALL, QUICK, openEmojiPicker, closeEmojiPicker, searchEmoji, rememberEmoji } from './emoji.js?v=3.5.3';
+} from './core.js?v=3.5.5';
+import { actions } from './actions.js?v=3.5.5';
+import { ALL, QUICK, openEmojiPicker, closeEmojiPicker, searchEmoji, rememberEmoji } from './emoji.js?v=3.5.5';
 import {
   startRealtime, watchRoom, connectInbox, closeInbox, stopRealtime, sendWatch, startPolling,
   resumeRealtime, pauseRealtime, hasLiveInbox,
-} from './realtime.js?v=3.5.3';
+} from './realtime.js?v=3.5.5';
 import {
   renderStream, appendMessage, replaceMessage, markDeleted, paintReactions, closeLightbox,
-} from './messages.js?v=3.5.3';
+} from './messages.js?v=3.5.5';
 import {
   renderChatList, renderMeBar, renderFriendsView, renderSavedView, renderMembersPanel,
   renderThreadsPanel, renderPinsPanel, renderSearchPanel, openThreadPanel, closeRightPanel,
   renderHome,
-} from './panels.js?v=3.5.3';
+} from './panels.js?v=3.5.5';
 import {
   modal, closeModal, newRoomDialog, joinRoomDialog, newDmDialog, inviteDialog, pollDialog,
-  statusDialog, profileDialog, roomSettingsDialog, settingsDialog, notificationsWelcome, channelDialog,
-} from './modals.js?v=3.5.3';
+  statusDialog, profileDialog, roomSettingsDialog, settingsDialog, notificationsWelcome, channelDialog, showBoostUnlock,
+} from './modals.js?v=3.5.5';
 import {
   startCall, handleCallEvent, callHotkeys, inCall, hangUp,
   openIncomingPushCall, acceptPushCall,
-} from './calls.js?v=3.5.3';
+} from './calls.js?v=3.5.5';
 import {
   mountVoicePanel, leaveVoiceChannel, handleVoiceEvent, voiceIsActive,
-} from './voice.js?v=3.5.3';
+} from './voice.js?v=3.5.5';
 
 const ANDROID_PACKAGE_ID = 'app.netlify.quasar_chats.twa';
 const MIN_ANDROID_VERSION = '3.5.0';
@@ -295,6 +295,7 @@ async function enterApp(res) {
   loadNitro().then(() => {
     const ta = $('#input');
     if (ta) ta.setAttribute('maxlength', String(NITRO.messageChars || 2000));
+    if (NITRO.boostUnlockPending) showBoostUnlock();
   });
   refreshEmoji();       // custom emoji from every chat
   refreshPush();        // keep this device registered for notifications
@@ -908,6 +909,12 @@ function onRoomEvent(ev) {
 let activityTimer = null;
 function onInboxEvent(ev) {
   if (ev.type === 'call') { handleCallEvent(ev); return; }
+  if (ev.type === 'boost-unlocked') {
+    NITRO.boostUnlockPending = true;
+    showBoostUnlock();
+    loadNitro();
+    return;
+  }
   if (ev.type === 'activity') {
     clearTimeout(activityTimer);
     activityTimer = setTimeout(() => { if (!document.hidden) refreshRooms(); }, 250);
@@ -926,13 +933,15 @@ function onInboxEvent(ev) {
   }
 }
 
-/** Re-read our own account (staff role or Nitro changed while we were online). */
+/** Re-read our own account (staff role or BOOST changed while we were online). */
 async function refreshMe() {
   try {
     const res = await api('/api/me');
     S.user = { ...S.user, ...res.account };
     renderMeBar();
-    loadNitro();
+    loadNitro().then(() => {
+      if (NITRO.boostUnlockPending) showBoostUnlock();
+    });
     window.dispatchEvent(new CustomEvent('quasar:me'));
   } catch { /* the next sync will catch up */ }
 }
@@ -1285,7 +1294,7 @@ function wireUI() {
   // caches /api or /ws, so messages and sessions always come from the network).
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js?v=3.5.4').catch(() => { /* not fatal */ });
+      navigator.serviceWorker.register('/sw.js?v=3.5.5').catch(() => { /* not fatal */ });
     });
   }
 

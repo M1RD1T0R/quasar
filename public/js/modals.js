@@ -1,11 +1,11 @@
 import {
   S, $, el, api, toast, store, esc, fullTime, relTime, fileSize, avatarNode, paintAvatar,
   PALETTE, applyPrefs, savePrefs, contextMenu,
-  ownerTag, staffTag, nitroTag, bannerStyle, uploadBlob, refreshEmoji, NITRO, mb, prepareImage, probeImage,
+  ownerTag, staffTag, boostTag, boostEmblem, bannerStyle, uploadBlob, refreshEmoji, NITRO, mb, prepareImage, probeImage,
   enablePush, disablePush, pushSupported,
-} from './core.js?v=3.5.3';
-import { actions } from './actions.js?v=3.5.3';
-import { ALL, openEmojiPicker } from './emoji.js?v=3.5.3';
+} from './core.js?v=3.5.5';
+import { actions } from './actions.js?v=3.5.5';
+import { ALL, openEmojiPicker } from './emoji.js?v=3.5.5';
 
 /* ── generic modal ───────────────────────────────────────────────────── */
 
@@ -436,12 +436,13 @@ async function moderationRow(u, refresh) {
   row.append(el('div', { class: 'section-label', text: powers.owner ? 'Owner tools' : 'Staff tools' }));
   const buttons = el('div', { class: 'mod-buttons' });
 
-  if (powers.canGiftNitro && !u.isOwner && !u.isStaff) {
+  if ((powers.canGiftBoost || powers.canGiftNitro) && !u.isOwner && !u.isStaff) {
+    const hasBoost = u.boost ?? u.nitro;
     buttons.append(el('button', {
-      class: u.nitro ? 'btn-ghost' : 'btn-primary',
-      onclick: () => run('/api/admin/nitro', { username: u.username, on: !u.nitro },
-        u.nitro ? 'Nitro taken back.' : 'Nitro gifted ✨'),
-    }, u.nitro ? 'Remove Nitro' : '✨ Gift Nitro'));
+      class: hasBoost ? 'btn-ghost' : 'btn-primary',
+      onclick: () => run('/api/admin/nitro', { username: u.username, on: !hasBoost },
+        hasBoost ? 'BOOST taken back.' : 'BOOST gifted ✨'),
+    }, hasBoost ? 'Remove BOOST' : '✨ Gift BOOST'));
   }
   if (powers.canManageStaff && !u.isOwner) {
     buttons.append(el('button', {
@@ -501,7 +502,7 @@ export async function profileDialog(username) {
     el('div', { class: 'profile-inner' },
       paintAvatar(el('div', { class: 'profile-avatar' }), u, { presence: u.presence }),
       el('div', { class: 'profile-name' }, u.displayName,
-        u.isOwner ? ownerTag() : (u.isStaff ? staffTag() : null), u.nitro ? nitroTag() : null),
+        u.isOwner ? ownerTag() : (u.isStaff ? staffTag() : null), (u.boost ?? u.nitro) ? boostTag() : null),
       u.isOwner ? el('div', { class: 'profile-owner-line', text: 'Runs this QUASAR site' })
         : (u.isStaff ? el('div', { class: 'profile-staff-line', text: 'Staff — helps run this site' }) : null),
       el('div', { class: 'profile-user', text: '@' + (u.usernameDisplay || u.username) + (u.pronouns ? ' · ' + u.pronouns : '') }),
@@ -782,7 +783,7 @@ async function emojiPane(pane) {
   S.emoji = fresh.emoji || [];
   pane.textContent = '';
   pane.append(el('h4', { text: 'Custom emoji' }),
-    el('p', { class: 'sp-note', text: `Use them with :name: and as reactions. Free Nitro: up to ${NITRO.emojiPerRoom} per chat, and everyone can use them in every chat — animated GIF emoji included.` }));
+    el('p', { class: 'sp-note', text: `Use them with :name: and as reactions. BOOST: up to ${NITRO.emojiPerRoom} per chat, and everyone can use them in every chat — animated GIF emoji included.` }));
   const grid = el('div', { class: 'emoji-grid' });
   for (const e of S.emoji) {
     grid.append(el('div', { class: 'emoji-tile', title: ':' + e.name + ':' },
@@ -898,7 +899,7 @@ async function auditPane(pane) {
 
 export function settingsDialog(tab = 'account') {
   const tabs = [
-    ['account', 'My account'], ['nitro', '✨ Nitro'], ['profile', 'Profile'], ['appearance', 'Appearance'],
+    ['account', 'My account'], ['boost', 'BOOST'], ['profile', 'Profile'], ['appearance', 'Appearance'],
     ['notifications', 'Notifications'], ['privacy', 'Privacy & safety'],
     ['sessions', 'Devices'], ['data', 'Your data'], ['desktop', 'Desktop app'], ['shortcuts', 'Keybinds'],
   ];
@@ -910,7 +911,7 @@ export function settingsDialog(tab = 'account') {
     pane.textContent = '';
     try {
       if (key === 'account') accountPane(pane);
-      else if (key === 'nitro') await nitroPane(pane);
+      else if (key === 'boost') await boostPane(pane);
       else if (key === 'profile') profilePane(pane);
       else if (key === 'appearance') appearancePane(pane);
       else if (key === 'notifications') notificationsPane(pane);
@@ -960,7 +961,7 @@ function accountPane(pane) {
     el('div', { class: 'profile-inner' },
       paintAvatar(el('div', { class: 'profile-avatar' }), u),
       el('div', { class: 'profile-name' }, u.displayName,
-        u.isOwner ? ownerTag() : (u.isStaff ? staffTag() : null), u.nitro ? nitroTag() : null),
+        u.isOwner ? ownerTag() : (u.isStaff ? staffTag() : null), (u.boost ?? u.nitro) ? boostTag() : null),
       u.isOwner ? el('div', { class: 'profile-owner-line', text: 'Runs this QUASAR site' })
         : (u.isStaff ? el('div', { class: 'profile-staff-line', text: 'Staff — helps run this site' }) : null),
       el('div', { class: 'profile-user', text: '@' + (u.usernameDisplay || u.username) })));
@@ -1085,7 +1086,7 @@ function profilePane(pane) {
     }
     if (f.type === 'image/gif' && !NITRO.animatedAvatar) {
       msg.className = 'modal-msg err';
-      msg.textContent = 'An animated picture needs Nitro. A still photo works for everyone.';
+      msg.textContent = 'An animated picture needs BOOST. A still photo works for everyone.';
       return;
     }
     dropHint.textContent = 'Preparing…';
@@ -1120,7 +1121,7 @@ function profilePane(pane) {
     if (!f) return;
     if (!NITRO.bannerPicture) {
       msg.className = 'modal-msg err';
-      msg.textContent = 'A banner picture needs Nitro. Ask the owner or staff to gift it to you.';
+      msg.textContent = 'A banner picture needs BOOST. Ask the owner or staff to gift it to you.';
       return;
     }
     if (!f.type.startsWith('image/')) {
@@ -1191,8 +1192,8 @@ function profilePane(pane) {
     el('div', { style: 'margin:-4px 0 12px' }, removeBtn),
     field('Accent colour', swatches),
     field('Banner picture', bannerPreview, NITRO.bannerPicture
-      ? `Nitro: use a photo or an animated GIF up to ${profileMaxMb} MB. A colour works too.`
-      : 'Needs Nitro — ask the owner or staff to gift it. Banner colours work for everyone.'),
+      ? `BOOST: use a photo or an animated GIF up to ${profileMaxMb} MB. A colour works too.`
+      : 'Needs BOOST — ask the owner or staff to gift it. Banner colours work for everyone.'),
     bannerRemove,
     field('Banner colour', bannerSwatches),
     usernameField, displayField, field('Pronouns', pronouns), field('About me', bio),
@@ -1224,11 +1225,11 @@ function profilePane(pane) {
 }
 
 
-async function nitroPane(pane) {
+async function legacyBoostPane(pane) {
   const info = await api('/api/nitro').catch(() => null);
   const powers = await api('/api/admin/whoami').catch(() => ({ moderator: false }));
   const has = info?.enabled === true;
-  // Show the Nitro numbers in the perk list either way, so a locked account can
+  // Show the BOOST numbers in the perk list either way, so a locked account can
   // see what a gift would actually unlock.
   const unlimited = info?.uploads?.unlimited === true || info?.uploads?.nitroMaxBytes === Number.MAX_SAFE_INTEGER;
   const maxMb = Math.round((info?.uploads?.nitroMaxBytes ?? 52428800) / 1048576);
@@ -1246,11 +1247,11 @@ async function nitroPane(pane) {
 
   pane.append(
     el('div', { class: 'nitro-hero' },
-      el('div', { class: 'nh-title' }, String.fromCodePoint(0x2728) + ' Nitro'),
+      el('div', { class: 'nh-title' }, String.fromCodePoint(0x2728) + ' BOOST'),
       el('div', { class: 'nh-sub', text: info?.enabled
-        ? 'You have Nitro. Every perk below is switched on for your account.'
-        : 'Nitro is a gift. The owner or staff can hand it to whoever they like — ask them.' }),
-      info?.enabled ? nitroTag() : el('span', { class: 'nitro-locked', text: 'Not on this account yet' })),
+        ? 'You have BOOST. Every perk below is switched on for your account.'
+        : 'BOOST is a gift. The owner or staff can hand it to whoever they like — ask them.' }),
+      info?.enabled ? boostTag() : el('span', { class: 'nitro-locked', text: 'Not on this account yet' })),
     el('h4', { text: has ? 'What you get' : 'What a gift unlocks' }),
     perk(
       unlimited ? 'Bigger files — no file-size limit' : `Bigger files — ${maxMb} MB each`,
@@ -1263,17 +1264,17 @@ async function nitroPane(pane) {
     perk('Custom emoji in every chat', `Emoji added in one chat work in all of them, including as reactions. Up to ${perRoom} per chat, animated ones included.`),
     perk('Jumbo emoji', 'A message that is only emoji shows them big.'),
     perk(`Long messages — ${chars} characters`, 'Four times the usual chat limit.'),
-    perk('Nitro badge', 'The sparkle badge on your profile, visible to everyone.'),
+    perk('BOOST badge', 'The custom comet badge on your profile, visible to everyone.'),
     has ? null : el('p', { class: 'sp-note', text: `Right now your account has: ${nowMb} MB per file, ${info?.uploads?.quotaMb ?? 200} MB of storage, ${info?.emojiPerRoom ?? 50} custom emoji per chat (usable in that chat only), 2000-character messages, and a banner colour instead of a picture. Everything else in QUASAR is free for everyone.` }),
     el('h4', { text: 'What is not here' }),
-    missing('Nitro-only calls', 'Voice and video calls are available to everyone.'),
-    missing('Paid call minutes', 'Calls do not use paid minutes or a Nitro limit.'),
+    missing('Call paywalls', 'Voice and video calls are available to everyone.'),
+    missing('Paid call minutes', 'Calls do not use paid minutes or a BOOST limit.'),
     missing('Server boosts', 'QUASAR has group chats, not servers, so there is nothing to boost.'),
     el('p', { class: 'sp-note', text: 'These are the perks that genuinely work on this site. Anything that would need paid infrastructure was left out on purpose.' }),
   );
 
   if (powers.moderator) {
-    const giftName = el('input', { type: 'text', placeholder: 'username to gift Nitro to', spellcheck: 'false' });
+    const giftName = el('input', { type: 'text', placeholder: 'username to gift BOOST to', spellcheck: 'false' });
     const giftMsg = msgLine();
     const roster = el('div', { class: 'nitro-roster' });
     const loadRoster = async () => {
@@ -1299,7 +1300,7 @@ async function nitroPane(pane) {
       } catch (err) { roster.append(el('p', { class: 'modal-msg err', text: err.message })); }
     };
     pane.append(
-      el('h4', { text: powers.owner ? 'Gift Nitro (owner)' : 'Gift Nitro (staff)' }),
+      el('h4', { text: powers.owner ? 'Gift BOOST (owner)' : 'Gift BOOST (staff)' }),
       el('p', { class: 'sp-note', text: 'Type a username and press Gift. They get the badge and every perk above, immediately.' }),
       field('Username', giftName),
       el('div', { style: 'display:flex;gap:8px;margin-bottom:10px' },
@@ -1308,16 +1309,168 @@ async function nitroPane(pane) {
           onclick: async () => {
             try {
               await api('/api/admin/nitro', { method: 'POST', body: { username: giftName.value.trim(), on: true } });
-              giftMsg.className = 'modal-msg ok'; giftMsg.textContent = 'Nitro gifted ✨';
+              giftMsg.className = 'modal-msg ok'; giftMsg.textContent = 'BOOST gifted ✨';
               giftName.value = '';
               await loadRoster();
             } catch (err) { giftMsg.className = 'modal-msg err'; giftMsg.textContent = err.message; }
           },
-        }, '✨ Gift Nitro')),
+        }, '✨ Gift BOOST')),
       giftMsg,
       el('div', { class: 'section-label', text: 'Who has it' }), roster);
     await loadRoster();
   }
+}
+
+/* ── the original QUASAR BOOST experience ─────────────────────────────── */
+
+async function boostPane(pane) {
+  const info = await api('/api/nitro').catch(() => null);
+  const powers = await api('/api/admin/whoami').catch(() => ({ moderator: false }));
+  const has = info?.enabled === true;
+  const unlimited = info?.uploads?.unlimited === true || info?.uploads?.nitroMaxBytes === Number.MAX_SAFE_INTEGER;
+  const maxMb = Math.round((info?.uploads?.nitroMaxBytes ?? 52428800) / 1048576);
+  const quotaMb = info?.uploads?.quotaUnlimited ? null : (info?.uploads?.quotaMb ?? 500);
+  const perRoom = has ? (info?.emojiPerRoom ?? 200) : 200;
+  const nowMb = Math.round((info?.uploads?.maxBytes ?? 8388608) / 1048576);
+
+  const perk = (title, note, icon = String.fromCodePoint(0x2713)) => el('div', { class: 'boost-perk nitro-perk' },
+    el('span', { class: 'np-tick', text: icon }),
+    el('div', {}, el('strong', { text: title }), el('span', { text: note })));
+  const missing = (title, note) => el('div', { class: 'boost-perk nitro-perk off' },
+    el('span', { class: 'np-tick', text: String.fromCodePoint(0x2715) }),
+    el('div', {}, el('strong', { text: title }), el('span', { text: note })));
+
+  pane.append(
+    el('div', { class: 'boost-hero nitro-hero' },
+      el('div', { class: 'boost-orbit boost-orbit-one', 'aria-hidden': 'true' }),
+      el('div', { class: 'boost-orbit boost-orbit-two', 'aria-hidden': 'true' }),
+      el('div', { class: 'boost-hero-copy' },
+        el('div', { class: 'boost-kicker', text: 'QUASAR / POWER-UP' }),
+        el('div', { class: 'boost-title' }, boostEmblem({ large: true }), el('span', { text: 'BOOST' })),
+        el('div', { class: 'nh-sub', text: has
+          ? 'Your account is powered up. Every BOOST perk below is switched on.'
+          : 'BOOST is a gift. The owner or staff can hand it to whoever they like — ask them.' }),
+        el('div', { class: 'boost-hero-actions' },
+          has ? boostTag() : el('span', { class: 'nitro-locked boost-locked', text: 'Not on this account yet' }),
+          el('span', { class: 'boost-orbit-label', text: has ? 'FULL POWER' : 'WAITING FOR BOOST' }))),
+      el('div', { class: 'boost-hero-stat' },
+        el('strong', { text: has ? 'ACTIVE' : 'LOCKED' }),
+        el('span', { text: has ? 'all perks unlocked' : 'gift it to unlock' }))),
+    el('div', { class: 'boost-section-head' },
+      el('h4', { text: has ? 'Your BOOST toolkit' : 'What BOOST unlocks' }),
+      el('p', { class: 'sp-note', text: 'A brighter profile, bigger uploads, and chat tools that travel with you.' })),
+    el('div', { class: 'boost-perk-grid' },
+      perk(unlimited ? 'Unlimited file size' : `Bigger files — ${maxMb} MB each`,
+        unlimited ? 'Send large videos and files to friends without a size ceiling.' : `Files travel in pieces so large uploads arrive reliably. Storage: ${quotaMb ?? 'unlimited'} MB.`,
+        String.fromCodePoint(0x26A1)),
+      perk('Animated profile picture', 'Upload a GIF or animated WebP and keep it moving everywhere.', String.fromCodePoint(0x2728)),
+      perk('Banner picture', 'Turn the top of your profile into a photo, GIF, or your own visual.', String.fromCodePoint(0x1F308)),
+      perk('Emoji everywhere', `Custom emoji from one chat work in all chats and reactions. Up to ${perRoom} per chat.`, String.fromCodePoint(0x1F680)),
+      perk('Jumbo emoji', 'An emoji-only message gets the big treatment.', String.fromCodePoint(0x1F4AB)),
+      perk('Long messages — 4000 characters', 'Four times the usual chat limit.', String.fromCodePoint(0x1F4DD)),
+      perk('BOOST badge', 'A custom comet badge on your profile, visible to everyone.', String.fromCodePoint(0x1F680))),
+    has ? null : el('p', { class: 'sp-note boost-note', text: `Right now your account has: ${nowMb} MB per file, ${info?.uploads?.quotaMb ?? 200} MB of storage, ${info?.emojiPerRoom ?? 50} custom emoji per chat (usable in that chat only), 2000-character messages, and a banner colour instead of a picture. Everything else in QUASAR is free for everyone.` }),
+    el('div', { class: 'boost-section-head' },
+      el('h4', { text: 'Kept simple' }),
+      el('p', { class: 'sp-note', text: 'BOOST powers up the account experience without hiding the core app behind a paywall.' })),
+    missing('Call paywalls', 'Voice and video calls are available to everyone.'),
+    missing('Server levels', 'QUASAR has group chats, not servers, so there is no server level to maintain.'),
+    missing('Paid call minutes', 'Calls do not use paid minutes or a BOOST limit.'),
+    el('p', { class: 'sp-note', text: 'These are the perks that genuinely work on this site. Anything that would need paid infrastructure was left out on purpose.' }),
+  );
+
+  if (powers.moderator) {
+    const giftName = el('input', { type: 'text', placeholder: 'username to gift BOOST to', spellcheck: 'false' });
+    const giftMsg = msgLine();
+    const roster = el('div', { class: 'nitro-roster boost-roster' });
+    const loadRoster = async () => {
+      roster.textContent = '';
+      try {
+        const { people } = await api('/api/admin/nitro');
+        if (!people.length) { roster.append(el('p', { class: 'empty-note', text: 'Nobody yet.' })); return; }
+        for (const person of people) {
+          roster.append(el('div', { class: 'nitro-person boost-person' },
+            boostEmblem({ small: true }),
+            el('span', { text: person.displayName + ' (@' + (person.usernameDisplay || person.username) + ')' }),
+            el('span', { class: 'np-why', text: person.isOwner ? 'owner' : (person.isStaff ? 'staff' : (person.giftedBy ? 'gifted by ' + person.giftedBy : 'gifted')) }),
+            (!person.isOwner && !person.isStaff) ? el('button', {
+              class: 'btn-ghost',
+              onclick: async () => {
+                try {
+                  await api('/api/admin/nitro', { method: 'POST', body: { username: person.username, on: false } });
+                  giftMsg.className = 'modal-msg ok'; giftMsg.textContent = 'BOOST taken back.';
+                  await loadRoster();
+                } catch (err) { giftMsg.className = 'modal-msg err'; giftMsg.textContent = err.message; }
+              },
+            }, 'Remove') : null));
+        }
+      } catch (err) { roster.append(el('p', { class: 'modal-msg err', text: err.message })); }
+    };
+    pane.append(
+      el('div', { class: 'boost-gift-box' },
+        el('h4', { text: powers.owner ? 'Gift BOOST (owner)' : 'Gift BOOST (staff)' }),
+        el('p', { class: 'sp-note', text: 'Type a username and press Gift. They get the badge and every perk above, immediately.' }),
+        field('Username', giftName),
+        el('div', { class: 'boost-gift-actions' },
+          el('button', {
+            class: 'btn-primary',
+            onclick: async () => {
+              try {
+                await api('/api/admin/nitro', { method: 'POST', body: { username: giftName.value.trim(), on: true } });
+                giftMsg.className = 'modal-msg ok'; giftMsg.textContent = 'BOOST gifted ✨';
+                giftName.value = '';
+                await loadRoster();
+              } catch (err) { giftMsg.className = 'modal-msg err'; giftMsg.textContent = err.message; }
+            },
+          }, '✨ Gift BOOST')),
+        giftMsg,
+        el('div', { class: 'section-label', text: 'Who has BOOST' }), roster),
+    );
+    await loadRoster();
+  }
+}
+
+let boostUnlockLayer = null;
+
+/** Full-screen celebration for a newly gifted BOOST. */
+export function showBoostUnlock() {
+  if (boostUnlockLayer?.isConnected) return;
+  const particles = Array.from({ length: 32 }, (_, index) => el('span', {
+    class: 'boost-confetti',
+    style: `--particle:${index};--left:${(index * 37) % 100}%;--fall:${1.8 + (index % 7) * .22}s;--drift:${(index % 5) - 2}rem;--spin:${(index % 2 ? 1 : -1) * (180 + index * 17)}deg`,
+  }));
+  const closeButton = el('button', {
+    class: 'btn-primary boost-unlock-btn',
+    onclick: async () => {
+      NITRO.boostUnlockPending = false;
+      boostUnlockLayer?.remove();
+      boostUnlockLayer = null;
+      api('/api/boost/unlock-seen', { method: 'POST' }).catch(() => {});
+    },
+  }, 'Start using BOOST');
+  const layer = el('div', {
+    class: 'boost-unlock-back',
+    role: 'dialog',
+    'aria-modal': 'true',
+    'aria-label': 'You unlocked BOOST',
+  },
+    el('div', { class: 'boost-unlock-stars', 'aria-hidden': 'true' }, particles),
+    el('div', { class: 'boost-unlock-card' },
+      el('div', { class: 'boost-unlock-rings', 'aria-hidden': 'true' }),
+      boostEmblem({ hero: true }),
+      el('p', { class: 'boost-unlock-kicker', text: 'A NEW POWER-UP' }),
+      el('h2', { text: 'You unlocked BOOST' }),
+      el('p', { class: 'boost-unlock-sub', text: 'Your account just got the full QUASAR power-up.' }),
+      el('div', { class: 'boost-unlock-divider' }),
+      el('p', { class: 'boost-unlock-detail', text: 'Bigger uploads · animated profile picture · BOOST badge · emoji everywhere' }),
+      closeButton),
+  );
+  layer.addEventListener('click', event => {
+    if (event.target === layer) closeButton.click();
+  });
+  document.body.append(layer);
+  boostUnlockLayer = layer;
+  setTimeout(() => closeButton.focus(), 60);
 }
 
 /**

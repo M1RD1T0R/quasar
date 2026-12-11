@@ -2,9 +2,9 @@ import {
   S, $, el, esc, api, toast, ping, clockTime, fullTime, dayKey, dayLabel,
   fileSize, avatarNode, paintAvatar, contextMenu, isScrolledNearBottom, memberById, messageTime, ownerTag, staffTag,
   emojiCatalogue, emojiImage, guardEmojiImages, NITRO,
-} from './core.js?v=3.5.3';
-import { actions } from './actions.js?v=3.5.3';
-import { openEmojiPicker, QUICK } from './emoji.js?v=3.5.3';
+} from './core.js?v=3.5.5';
+import { actions } from './actions.js?v=3.5.5';
+import { openEmojiPicker, QUICK } from './emoji.js?v=3.5.5';
 
 const GROUP_WINDOW_MS = 5 * 60_000;
 
@@ -56,7 +56,7 @@ export function openLightbox(att) {
 }
 export function closeLightbox() { $('#lightbox').classList.add('hidden'); }
 
-/** True when a rendered message is nothing but emoji (max 27, like Discord). */
+/** True when a rendered message is nothing but emoji (with jumbo rendering preserved). */
 function isEmojiOnly(bodyNode) {
   const text = (bodyNode.textContent || '').trim();
   if (!text) return false;
@@ -117,7 +117,7 @@ export async function toggleReaction(messageId, emoji) {
   } catch (err) { toast(err.message, 'err'); }
 }
 
-/** Double-tap / double-click: drop a checkmark on the message, like Discord. */
+/** Double-tap / double-click: drop a checkmark on the message with a quick success pop. */
 const QUICK_REACTION = String.fromCodePoint(0x2705);   // ✅
 const lastTapByMsg = new Map();
 const lastReactByMsg = new Map();
@@ -176,7 +176,7 @@ function pollNode(m) {
 }
 
 async function showPollVotes(m, tally) {
-  const { modal } = await import('./modals.js?v=3.5.3');
+  const { modal } = await import('./modals.js?v=3.5.5');
   const body = el('div', { class: 'poll-votes' });
   (m.meta?.poll?.options || []).forEach((label, i) => {
     const voters = tally.voters?.[i] || [];
@@ -397,7 +397,7 @@ export function messageNode(m, prev) {
       const bodyNode = el('div', { class: 'msg-body' });
       if (m.html) { bodyNode.innerHTML = m.html; guardEmojiImages(bodyNode); }
       else bodyNode.textContent = m.body;
-      // Nitro: an emoji-only message renders big, like Discord's jumbo emoji.
+      // BOOST: an emoji-only message uses the oversized emoji treatment.
       if (m.html && NITRO.enabled && isEmojiOnly(bodyNode)) bodyNode.classList.add('jumbo-emoji');
       main.append(bodyNode);
     }

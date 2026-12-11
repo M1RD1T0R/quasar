@@ -32,7 +32,7 @@ message, or a group).
 - 365-day **sliding** sessions (the timer resets on use, so notifications keep
   working), the sign-in IP recorded for IP bans, a device list you can revoke
   from, password change with "sign out other devices"
-- **Web Push notifications that behave like Discord's**: the sender's picture is
+- **Conversation-aware Web Push notifications**: the sender's picture is
   the notification icon, messages group per conversation with a running count,
   mentions get their own wording and stay on screen until dismissed, every
   notification carries **Open** and **Mark as read**, and the app icon badge
@@ -106,7 +106,7 @@ message, or a group).
   if you want calls to survive networks that block direct connections
 
 **Interface**
-- Discord-style layout: rail → conversation list → chat → member panel
+- Conversation-first layout: rail → conversation list → chat → member panel
 - **Messages home**: friends strip with live presence, conversation list with
   last message / time / unread, a friend-request banner, Add friend and a
   new-message menu — reachable without opening the mobile drawer

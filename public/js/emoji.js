@@ -1,4 +1,4 @@
-import { $, el, S, emojiCatalogue, emojiImage } from './core.js?v=3.5.3';
+import { $, el, S, emojiCatalogue, emojiImage } from './core.js?v=3.5.5';
 
 /* Emoji are built from code points at runtime. Writing large literal emoji
  * arrays into source files risks silent character loss in transit. */
@@ -76,7 +76,7 @@ export function openEmojiPicker(anchor, onPick) {
   const renderGrid = (query = '') => {
     grid.textContent = '';
     const q = query.trim().toLowerCase();
-    const custom = emojiCatalogue();          // Nitro: emoji from every chat
+    const custom = emojiCatalogue();          // BOOST: emoji from every chat
     if (q) {
       const hits = ALL.filter(e => e.name.includes(q)).slice(0, 160);
       if (custom.length) {

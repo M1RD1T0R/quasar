@@ -1,5 +1,5 @@
 /**
- * Owner & staff in the browser: the red STAFF badge, gift-Nitro tools, the ban
+ * Owner & staff in the browser: the red STAFF badge, gift-BOOST tools, the ban
  * dialog (presets, custom length, IP toggle), the status picker on a phone,
  * and the notification switch.
  *
@@ -92,7 +92,7 @@ async function closeAll(p) {
   const colour = await p.locator('.profile-name .staff-tag').evaluate(n => getComputedStyle(n).backgroundImage);
   ok('badge is red', /224, 27, 60|255, 95, 109/.test(colour), colour);
   ok('staff line shown', await p.locator('.profile-staff-line').isVisible());
-  ok('staff has Nitro by role', await p.locator('.profile-name .nitro-tag').isVisible());
+  ok('staff has BOOST by role', await p.locator('.profile-name .boost-tag').isVisible());
 
   console.log('\n── owner tools on a profile ──');
   ok('owner tools section', await p.locator('.mod-tools').isVisible());
@@ -108,19 +108,19 @@ async function closeAll(p) {
   ok('owner badge still shown', await p.locator('.profile-name .owner-tag').isVisible());
   await closeAll(p);
 
-  console.log('\n── gifting Nitro from the profile ──');
+  console.log('\n── gifting BOOST from the profile ──');
   await p.evaluate
 (async () => { const m = await import('/js/modals.js'); await m.profileDialog('civilian'); });
   await p.waitForSelector('.profile-card');
-  ok('gift button offered', await p.locator('.mod-buttons button', { hasText: 'Gift Nitro' }).isVisible());
-  ok('civilian has no Nitro badge yet', await p.locator('.profile-name .nitro-tag').count() === 0);
-  await p.locator('.mod-buttons button', { hasText: 'Gift Nitro' }).click();
-  await p.waitForSelector('.profile-name .nitro-tag', { timeout: 15000 });
+  ok('gift button offered', await p.locator('.mod-buttons button', { hasText: 'Gift BOOST' }).isVisible());
+  ok('civilian has no BOOST badge yet', await p.locator('.profile-name .boost-tag').count() === 0);
+  await p.locator('.mod-buttons button', { hasText: 'Gift BOOST' }).click();
+  await p.waitForSelector('.profile-name .boost-tag', { timeout: 15000 });
   ok('badge appears after gifting', true);
   const civNitro = await j('/api/nitro', { token: civAcc.data.token });
   ok('server agrees', civNitro.data.enabled === true);
-  await p.locator('.mod-buttons button', { hasText: 'Remove Nitro' }).click();
-  await p.waitForFunction(() => !document.querySelector('.profile-name .nitro-tag'), { timeout: 15000 });
+  await p.locator('.mod-buttons button', { hasText: 'Remove BOOST' }).click();
+  await p.waitForFunction(() => !document.querySelector('.profile-name .boost-tag'), { timeout: 15000 });
   ok('and can be taken back', true);
 
   console.log('\n── the ban dialog ──');
@@ -155,14 +155,14 @@ async function closeAll(p) {
   console.log('\n── gift roster in settings ──');
   await p.click('#railSettings');
   await p.waitForSelector('.settings-layout');
-  await p.locator('.sn-item', { hasText: 'Nitro' }).first().click();
+  await p.locator('.sn-item', { hasText: 'BOOST' }).first().click();
   await p.waitForSelector('.nitro-hero');
   await p.waitForSelector('.nitro-roster', { timeout: 10000 });
   const rosterText = await p.locator('.settings-pane').innerText();
-  ok('owner sees the gift box', /Gift Nitro \(owner\)/.test(rosterText), rosterText.slice(0, 120));
+  ok('owner sees the gift box', /Gift BOOST \(owner\)/.test(rosterText), rosterText.slice(0, 120));
   ok('roster lists staff', /realghxzt/i.test(rosterText));
   await p.fill('.settings-pane input[type=text]', 'civilian');
-  await p.locator('.settings-pane button', { hasText: 'Gift Nitro' }).click();
+  await p.locator('.settings-pane button', { hasText: 'Gift BOOST' }).click();
   await p.waitForFunction(() => {
     const n = document.querySelector('.modal-msg.ok');
     return n && /gifted/i.test(n.textContent);
@@ -224,21 +224,21 @@ async function closeAll(p) {
     return (await r.json()).user.status;
   });
   ok('choice actually saved', meStatus === 'dnd', meStatus);
-  console.log('\n── an account without Nitro ──');
+  console.log('\n── an account without BOOST ──');
   await m.tap('#railSettings');
   await m.waitForSelector('.settings-layout');
-  await m.locator('.sn-item', { hasText: 'Nitro' }).first().tap();
+  await m.locator('.sn-item', { hasText: 'BOOST' }).first().tap();
   await m.waitForSelector('.nitro-hero');
   const lockedText = await m.locator('.settings-pane').innerText();
-  ok('says Nitro is a gift', /Nitro is a gift/.test(lockedText), lockedText.slice(0, 120));
+  ok('says BOOST is a gift', /BOOST is a gift/.test(lockedText), lockedText.slice(0, 120));
   ok('marked as not on the account', /Not on this account yet/.test(lockedText));
-  ok('lists what a gift unlocks', /What a gift unlocks/.test(lockedText));
+  ok('lists what a gift unlocks', /What BOOST unlocks/.test(lockedText));
   ok('shows the current limits', /Right now your account has/.test(lockedText));
-  ok('no gift box for an ordinary account', !/Gift Nitro \(staff\)|Gift Nitro \(owner\)/.test(lockedText));
+  ok('no gift box for an ordinary account', !/Gift BOOST \(staff\)|Gift BOOST \(owner\)/.test(lockedText));
   await m.locator('.sn-item', { hasText: 'Profile' }).first().tap();
   await m.waitForSelector('.banner-drop');
   const profileText = await m.locator('.settings-pane').innerText();
-  ok('banner explained as needing Nitro', /Needs Nitro/.test(profileText), profileText.slice(0, 200));
+  ok('banner explained as needing BOOST', /Needs BOOST/.test(profileText), profileText.slice(0, 200));
   const lim = await m.evaluate(async () => {
     const t = JSON.parse(localStorage.getItem('quasar.token'));
     const r = await fetch('/api/upload/limits', { headers: { Authorization: 'Bearer ' + t } });

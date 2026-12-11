@@ -1,5 +1,5 @@
 /**
- * Free Nitro in the browser: the badge, the Nitro page, picture banners,
+ * BOOST in the browser: the badge, the BOOST page, picture banners,
  * emoji from another chat, jumbo emoji and a big file sent in parts.
  *
  *   npm run test:nitro-ui      (needs the dev server on :3000)
@@ -50,7 +50,7 @@ async function makeRoom(p, name) {
   const nitroUser = await newAccount(p, 'nitro');
   await makeRoom(p, 'Nitro Home');
 
-  // Nitro is gifted now, so the owner hands it to this test account first.
+  // BOOST is gifted now, so the owner hands it to this test account first.
   // A SEPARATE request context: signing the owner in through the page would
   // overwrite the page's session cookie and break image loading.
   const adminApi = await request.newContext();
@@ -69,28 +69,28 @@ async function makeRoom(p, name) {
     headers: { Authorization: 'Bearer ' + ownerToken, 'Content-Type': 'application/json' },
     data: JSON.stringify({ username: nitroUser, on: true }),
   });
-  ok('owner gifted Nitro to the test account', giftRes.status() === 200, String(giftRes.status()));
+  ok('owner gifted BOOST to the test account', giftRes.status() === 200, String(giftRes.status()));
   await p.reload({ waitUntil: 'networkidle' });
   await sleep(1200);
 
-  console.log('\n── Nitro page ──');
+  console.log('\n── BOOST page ──');
   await p.click('#railSettings');
   await p.waitForSelector('.settings-layout');
-  const hasTab = await p.locator('.sn-item', { hasText: 'Nitro' }).count();
-  ok('Nitro tab in settings', hasTab > 0);
-  await p.locator('.sn-item', { hasText: 'Nitro' }).first().click();
+  const hasTab = await p.locator('.sn-item', { hasText: 'BOOST' }).count();
+  ok('BOOST tab in settings', hasTab > 0);
+  await p.locator('.sn-item', { hasText: 'BOOST' }).first().click();
   await p.waitForSelector('.nitro-hero', { timeout: 10000 });
   ok('hero shows', await p.locator('.nitro-hero').isVisible());
   const heroText = await p.locator('.nitro-hero').innerText();
-  ok('says the account has it', /You have Nitro/i.test(heroText), heroText);
+  ok('says the account has it', /powered up/i.test(heroText), heroText);
   const perkText = await p.locator('.settings-pane').innerText();
   ok('lists unlimited files', /no file-size limit/i.test(perkText), perkText.slice(0, 200));
-  ok('no gift tools for a non-moderator', !/Gift Nitro \(owner\)/.test(perkText));
+  ok('no gift tools for a non-moderator', !/Gift BOOST \(owner\)/.test(perkText));
   ok('lists animated avatars', /Animated profile picture/i.test(perkText));
   ok('lists banner picture', /Banner picture/i.test(perkText));
   ok('lists emoji everywhere', /every chat/i.test(perkText));
   ok('is honest about calls', /Voice and video calls/i.test(perkText) && /available to everyone/i.test(perkText));
-  ok('is honest about boosts', /Server boosts/i.test(perkText));
+  ok('is honest about boost levels', /Server levels/i.test(perkText));
   const offCount = await p.locator('.nitro-perk.off').count();
   ok('three unavailable perks marked', offCount === 3, String(offCount));
 
@@ -109,7 +109,7 @@ async function makeRoom(p, name) {
   await p.click('.modal-close, .modal-head button');
   await sleep(500);
 
-  // The public profile card must show the picture and the Nitro badge.
+  // The public profile card must show the picture and the BOOST badge.
   await p.click('#railMe');
   await p.waitForSelector('.profile-card', { timeout: 10000 }).catch(() => {});
   const cardCount = await p.locator('.profile-card').count();
@@ -122,9 +122,9 @@ async function makeRoom(p, name) {
   }
   const bannerStyle = await p.locator('.profile-banner').first().getAttribute('style');
   ok('profile card uses the picture', /url\(/.test(bannerStyle || ''), bannerStyle);
-  ok('NITRO badge on the profile', await p.locator('.profile-name .nitro-tag').first().isVisible());
-  const badgeText = await p.locator('.profile-name .nitro-tag').first().innerText();
-  ok('badge reads NITRO', /NITRO/.test(badgeText), badgeText);
+  ok('BOOST badge on the profile', await p.locator('.profile-name .boost-tag').first().isVisible());
+  const badgeText = await p.locator('.profile-name .boost-tag').first().innerText();
+  ok('badge reads BOOST', /BOOST/.test(badgeText), badgeText);
   await p.keyboard.press('Escape');
   await p.waitForSelector('.modal-back', { state: 'detached' }).catch(() => {});
   await sleep(400);
@@ -275,10 +275,10 @@ async function makeRoom(p, name) {
   await sleep(1200);
   await m.click('#railSettings');
   await m.waitForSelector('.settings-layout');
-  await m.locator('.sn-item', { hasText: 'Nitro' }).first().click();
+  await m.locator('.sn-item', { hasText: 'BOOST' }).first().click();
   await m.waitForSelector('.nitro-hero');
   const heroBox = await m.locator('.nitro-hero').boundingBox();
-  ok('Nitro page fits the phone width', heroBox && heroBox.x >= 0 && heroBox.x + heroBox.width <= 393, JSON.stringify(heroBox));
+  ok('BOOST page fits the phone width', heroBox && heroBox.x >= 0 && heroBox.x + heroBox.width <= 393, JSON.stringify(heroBox));
   const overflow = await m.evaluate(() => {
     const pane = document.querySelector('.settings-pane');
     return pane ? pane.scrollWidth - pane.clientWidth : 999;

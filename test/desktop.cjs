@@ -183,7 +183,7 @@ const PNG = Buffer.from(
   console.log('\n── every settings pane ──');
   await p.click('#railSettings');
   await p.waitForSelector('.settings-layout');
-  const panes = ['My account', 'Nitro', 'Profile', 'Appearance', 'Notifications', 'Privacy & safety', 'Devices', 'Your data', 'Desktop app', 'Keybinds'];
+  const panes = ['My account', 'BOOST', 'Profile', 'Appearance', 'Notifications', 'Privacy & safety', 'Devices', 'Your data', 'Desktop app', 'Keybinds'];
   for (const label of panes) {
     await p.locator('.sn-item', { hasText: label }).first().click();
     await sleep(600);
