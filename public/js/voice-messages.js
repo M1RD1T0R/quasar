@@ -1,4 +1,4 @@
-import { S, $, el, toast } from './core.js?v=3.5.6';
+import { S, $, el, toast } from './core.js?v=3.5.7';
 
 let recorder = null;
 let micStream = null;
@@ -242,10 +242,13 @@ export function initVoiceMessages({ upload, send }) {
 export function updateVoiceMessages() {
   const buttonNode = $('#voiceBtn');
   if (!buttonNode) return;
-  const disabled = !S.permissions.send || S.room?.channelType === 'voice' || !!recorder;
-  buttonNode.disabled = disabled;
-  buttonNode.classList.toggle('hidden', !S.permissions.send && !recorder);
-  buttonNode.title = disabled && !recorder ? 'Voice messages are unavailable here' : 'Record a voice message';
+  const cannotStart = !S.permissions.send || S.room?.channelType === 'voice';
+  buttonNode.disabled = cannotStart && !recorder;
+  buttonNode.classList.remove('hidden');
+  buttonNode.classList.toggle('active', !!recorder);
+  buttonNode.title = recorder
+    ? 'Stop recording'
+    : cannotStart ? 'Voice messages are unavailable here' : 'Record a voice message';
   if (!S.permissions.send && !recorder) render('idle');
 }
 

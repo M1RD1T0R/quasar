@@ -59,15 +59,17 @@ The web update needs no keys. Native Android notifications need the
 two Firebase values listed in QUASAR-UPDATE-3.5.0.md.
 
 
-PUBLISH THIS UPDATE (one step, on your phone)
----------------------------------------------
-Netlify > your QUASAR site > Deploys > "Drop new files"
-Drop THIS ZIP straight in. Do not unzip it. Do not tap
-"Trigger deploy" — that rebuilds the OLD files.
+PUBLISH THIS UPDATE (GitHub Codespaces, then Bonto)
+---------------------------------------------------
+1. Upload THIS ZIP to the repository root in GitHub Codespaces.
+2. Unzip it there and push the changes to GitHub main.
+3. Open Bonto > quasar > Settings > Git Remote.
+4. Tap "Replace with Remote".
+5. Wait for Success, then tap Deploy or Restart.
 
-Wait for the green tick, then open your site and sign in.
-Nothing else is needed for the website itself. Add the two Firebase
-values before rebuilding the Android APK for native notifications.
+Do not deploy the ZIP through Netlify. Bonto pulls the new files from
+GitHub. Nothing else is needed for this web update, and no new APK is
+needed just for the voice-button and swipe-reply fixes.
 
 
 DOES IT NEED KEYS OR TOKENS?

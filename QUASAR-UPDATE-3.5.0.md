@@ -1,6 +1,8 @@
 # QUASAR 3.5.0 — native calls and original design update
 
-This build also adds the chat improvements requested for the next update:
+This build also fixes the mobile voice-message button and makes swipe-right-to-reply reliable.
+
+It also adds the chat improvements requested for the next update:
 
 - Record and send voice messages in direct messages and groups.
 - Swipe a message from left to right to reply.
@@ -59,7 +61,7 @@ git add .
 ```
 
 ```bash
-git commit -m "Fix QUASAR 3.5.0 Android build"
+git commit -m "Fix QUASAR voice button and swipe reply"
 ```
 
 ```bash

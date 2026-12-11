@@ -1,6 +1,6 @@
 /**
- * The picture-overflow bug, double-tap reactions, the notification welcome, and
- * desktop parity with the phone.
+ * The picture-overflow bug, message gestures, voice-message controls, the
+ * notification welcome, and desktop parity with the phone.
  *
  *   npm run test:fixes     (dev server on :3000, fresh database)
  */
@@ -153,6 +153,46 @@ const TALL_PNG = Buffer.from(
   await sleep(1500);
   const cleared = await m.locator('.msg').last().locator('.reactions').innerText();
   ok('tapping the chip takes it back', !/\u2705/.test(cleared), cleared);
+
+  console.log('\n── voice button and swipe-to-reply ──');
+  ok('the voice-message button is visible', await m.locator('#voiceBtn').isVisible());
+  ok('and can be tapped in a chat', await m.locator('#voiceBtn').isEnabled());
+  const voiceBox = await m.locator('#voiceBtn').boundingBox();
+  ok('it stays inside the phone screen', voiceBox && voiceBox.x >= 0 && voiceBox.x + voiceBox.width <= 393, JSON.stringify(voiceBox));
+  const holdOpened = await m.evaluate(() => {
+    const row = document.querySelector('.msg:last-child');
+    const r = row.getBoundingClientRect();
+    row.dispatchEvent(new PointerEvent('pointerdown', {
+      pointerId: 41, pointerType: 'touch', isPrimary: true, bubbles: true,
+      button: 0, clientX: r.left + 20, clientY: r.top + r.height / 2,
+    }));
+    return row;
+  });
+  await sleep(520);
+  ok('holding a message opens its reaction tools', await m.evaluate(row => row.classList.contains('show-tools'), holdOpened));
+  await m.evaluate(() => window.dispatchEvent(new PointerEvent('pointerup', {
+    pointerId: 41, pointerType: 'touch', isPrimary: true, bubbles: true,
+  })));
+  await sleep(150);
+  const swipeReply = await m.evaluate(() => {
+    const row = document.querySelector('.msg:last-child');
+    const r = row.getBoundingClientRect();
+    const common = {
+      pointerId: 42, pointerType: 'touch', isPrimary: true, bubbles: true,
+      button: 0, clientY: r.top + r.height / 2,
+    };
+    row.dispatchEvent(new PointerEvent('pointerdown', { ...common, clientX: r.left + 15 }));
+    window.dispatchEvent(new PointerEvent('pointermove', { ...common, clientX: r.left + 95 }));
+    window.dispatchEvent(new PointerEvent('pointerup', { ...common, clientX: r.left + 95 }));
+    return {
+      open: !document.querySelector('#replyBar').classList.contains('hidden'),
+      name: document.querySelector('#replyName').textContent,
+    };
+  });
+  ok('sliding a message right opens Reply', swipeReply.open, JSON.stringify(swipeReply));
+  ok('the reply names the chosen message author', swipeReply.name.length > 0, JSON.stringify(swipeReply));
+  await m.locator('#replyCancel').click();
+  await sleep(150);
 
   console.log('\n── the animation ──');
   await target.tap(); await sleep(90); await target.tap();

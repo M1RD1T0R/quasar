@@ -1164,9 +1164,9 @@ body { letter-spacing: -.006em; }
     border-color: rgba(139, 92, 246, .55);
     box-shadow: 0 0 0 1px rgba(139, 92, 246, .16);
   }
-  .composer textarea { padding: 9px 3px; font-size: 14px; line-height: 1.35; }
-  .composer .icon-btn { width: 30px; height: 30px; }
-  .send-btn { width: 30px; height: 30px; border-radius: 8px; }
+  .composer textarea { min-width: 0; width: 100%; padding: 9px 3px; font-size: 14px; line-height: 1.35; }
+  .composer .icon-btn { width: 28px; height: 28px; }
+  .send-btn { width: 28px; height: 28px; border-radius: 8px; }
   .composer-hint { display: none; }
   .emoji-picker { width: calc(100vw - 16px); }
   .ep-grid { grid-template-columns: repeat(7, 1fr); height: min(46vh, 300px); }
@@ -2011,7 +2011,11 @@ html[data-theme="light"] .thread-composer textarea {
 }
 
 /* ── recorded voice messages and swipe-to-reply ─────────────────────── */
-.msg { touch-action: pan-y; }
+.msg {
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
 .msg.swipe-reply {
   transform: translateX(12px);
   transition: transform .18s ease;

@@ -3,9 +3,9 @@ import {
   PALETTE, applyPrefs, savePrefs, contextMenu,
   ownerTag, staffTag, boostTag, boostEmblem, bannerStyle, uploadBlob, refreshEmoji, NITRO, mb, prepareImage, probeImage,
   enablePush, disablePush, pushSupported,
-} from './core.js?v=3.5.6';
-import { actions } from './actions.js?v=3.5.6';
-import { ALL, openEmojiPicker } from './emoji.js?v=3.5.6';
+} from './core.js?v=3.5.7';
+import { actions } from './actions.js?v=3.5.7';
+import { ALL, openEmojiPicker } from './emoji.js?v=3.5.7';
 
 /* ── generic modal ───────────────────────────────────────────────────── */
 

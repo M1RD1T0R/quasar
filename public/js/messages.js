@@ -2,9 +2,9 @@ import {
   S, $, el, esc, api, toast, ping, clockTime, fullTime, dayKey, dayLabel,
   fileSize, avatarNode, paintAvatar, contextMenu, isScrolledNearBottom, memberById, messageTime, ownerTag, staffTag,
   emojiCatalogue, emojiImage, guardEmojiImages, NITRO,
-} from './core.js?v=3.5.6';
-import { actions } from './actions.js?v=3.5.6';
-import { openEmojiPicker, QUICK } from './emoji.js?v=3.5.6';
+} from './core.js?v=3.5.7';
+import { actions } from './actions.js?v=3.5.7';
+import { openEmojiPicker, QUICK } from './emoji.js?v=3.5.7';
 
 const GROUP_WINDOW_MS = 5 * 60_000;
 
@@ -186,7 +186,7 @@ function pollNode(m) {
 }
 
 async function showPollVotes(m, tally) {
-  const { modal } = await import('./modals.js?v=3.5.6');
+  const { modal } = await import('./modals.js?v=3.5.7');
   const body = el('div', { class: 'poll-votes' });
   (m.meta?.poll?.options || []).forEach((label, i) => {
     const voters = tally.voters?.[i] || [];
@@ -451,18 +451,11 @@ export function messageNode(m, prev) {
   // The timestamp lives outside the node: a live update can re-render the row
   // between the two taps, and a per-node variable would forget the first one.
   let holdTimer = null;
-  let holdPoint = null;
-  let swipePoint = null;
-  let swipeTriggered = false;
+  let gesture = null;
   let suppressClickUntil = 0;
   const clearHold = () => {
     clearTimeout(holdTimer);
     holdTimer = null;
-    holdPoint = null;
-  };
-  const clearSwipe = () => {
-    swipePoint = null;
-    row.classList.remove('swipe-reply');
   };
   const revealTools = () => {
     suppressClickUntil = Date.now() + 700;
@@ -470,44 +463,45 @@ export function messageNode(m, prev) {
     row.classList.add('show-tools');
     try { navigator.vibrate?.(18); } catch { /* ignore */ }
   };
-  row.addEventListener('pointerdown', e => {
-    if (m.deleted || e.button > 0 || e.pointerType === 'mouse'
-        || e.target.closest('button, a, .spoiler, .mention, .reaction')) return;
-    holdPoint = { x: e.clientX, y: e.clientY, id: e.pointerId };
-    swipePoint = { x: e.clientX, y: e.clientY, id: e.pointerId };
-    swipeTriggered = false;
-    clearTimeout(holdTimer);
-    holdTimer = setTimeout(() => {
-      if (holdPoint?.id === e.pointerId) revealTools();
-    }, 420);
-  });
-  row.addEventListener('pointermove', e => {
-    if (!holdPoint || e.pointerId !== holdPoint.id) return;
-    const dx = e.clientX - holdPoint.x;
-    const dy = e.clientY - holdPoint.y;
-    if (!swipeTriggered && e.pointerType !== 'mouse' && S.permissions.send
-        && dx > 68 && Math.abs(dx) > Math.abs(dy) * 1.15) {
-      swipeTriggered = true;
+  const stopGesture = () => {
+    if (!gesture) return;
+    clearHold();
+    window.removeEventListener('pointermove', moveGesture);
+    window.removeEventListener('pointerup', stopGesture);
+    window.removeEventListener('pointercancel', stopGesture);
+    gesture = null;
+  };
+  const moveGesture = e => {
+    if (!gesture || e.pointerId !== gesture.id) return;
+    const dx = e.clientX - gesture.x;
+    const dy = e.clientY - gesture.y;
+    if (!gesture.moved && Math.hypot(dx, dy) > 10) {
+      gesture.moved = true;
       clearHold();
-      row.classList.add('swipe-reply');
+    }
+    if (!gesture.triggered && gesture.moved && S.permissions.send
+        && dx > 54 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      gesture.triggered = true;
       suppressClickUntil = Date.now() + 900;
-      try { row.setPointerCapture?.(e.pointerId); } catch { /* ignore */ }
-      setTimeout(() => row.classList.remove('swipe-reply'), 520);
+      row.classList.add('swipe-reply');
+      setTimeout(() => row.classList.remove('swipe-reply'), 260);
       try { navigator.vibrate?.(18); } catch { /* ignore */ }
       e.preventDefault();
       actions.reply(m);
-      return;
     }
-    if (Math.hypot(dx, dy) > 10) clearHold();
-  });
-  const finishPointer = () => {
-    clearHold();
-    clearSwipe();
-    swipeTriggered = false;
   };
-  row.addEventListener('pointerup', finishPointer);
-  row.addEventListener('pointercancel', finishPointer);
-  row.addEventListener('pointerleave', finishPointer);
+  row.addEventListener('pointerdown', e => {
+    if (m.deleted || e.button > 0 || e.pointerType === 'mouse'
+        || e.target.closest('button, a, input, textarea, select, audio, video, .spoiler, .mention, .reaction')) return;
+    gesture = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, triggered: false };
+    clearHold();
+    holdTimer = setTimeout(() => {
+      if (gesture && !gesture.moved) revealTools();
+    }, 420);
+    window.addEventListener('pointermove', moveGesture, { passive: false });
+    window.addEventListener('pointerup', stopGesture);
+    window.addEventListener('pointercancel', stopGesture);
+  });
   row.addEventListener('click', e => {
     if (e.target.closest('button, a, .spoiler, .mention, .reaction')) return;
     if (Date.now() < suppressClickUntil) {
