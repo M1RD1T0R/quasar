@@ -619,7 +619,11 @@ function updateComposerState() {
   $('#pollBtn').classList.toggle('hidden', !S.permissions.createPoll);
   updateVoiceMessages();
   const name = S.room?.kind === 'dm' ? $('#chatName').textContent : (S.room?.name || 'this chat');
-  $('#input').placeholder = S.editing ? 'Edit your message…' : `Message ${name}`;
+  const narrow = window.matchMedia?.('(max-width: 520px)').matches;
+  const shortName = name.length > 18 ? `${name.slice(0, 16)}…` : name;
+  $('#input').placeholder = S.editing
+    ? 'Edit your message…'
+    : narrow ? 'Message…' : `Message ${shortName}`;
 }
 
 function setReply(m) {
@@ -1244,6 +1248,7 @@ function wireUI() {
   };
   $('#attachBtn').onclick = () => $('#fileInput').click();
   $('#fileInput').onchange = e => { uploadFiles(e.target.files); e.target.value = ''; };
+  window.addEventListener('resize', updateComposerState, { passive: true });
   initVoiceMessages({
     upload: file => uploadFiles([file], { voiceMessage: true, throwOnError: true }),
     send: () => sendMessage(),

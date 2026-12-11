@@ -597,7 +597,13 @@ html[data-touch='true'] .msg.show-tools .msg-tools {
   visibility: visible;
   pointer-events: auto;
 }
-.composer textarea::placeholder { color: var(--text-faint); opacity: 1; }
+.composer textarea::placeholder {
+  color: var(--text-faint);
+  opacity: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .composer.disabled { opacity: .55; pointer-events: none; }
 .send-btn { width: 34px; height: 34px; border-radius: 9px; background: var(--grad); color: #fff;
   display: grid; place-items: center; flex: none; transition: filter .15s; }
@@ -1201,7 +1207,7 @@ body { letter-spacing: -.006em; }
   .composer-wrap { padding: 0 10px max(8px, env(safe-area-inset-bottom, 0px)); }
   .composer {
     min-height: 48px;
-    gap: 3px;
+    gap: 2px;
     padding: 4px 5px;
     border-color: var(--border);
     border-radius: 10px;
@@ -1210,9 +1216,19 @@ body { letter-spacing: -.006em; }
     border-color: rgba(139, 92, 246, .55);
     box-shadow: 0 0 0 1px rgba(139, 92, 246, .16);
   }
-  .composer-input { min-height: 36px; }
+  .composer-input { min-height: 36px; min-width: 52px; }
   .composer textarea { min-width: 0; width: 100%; min-height: 36px; padding: 9px 3px; font-size: 14px; line-height: 1.35; }
   .composer .icon-btn { width: 28px; height: 28px; }
+  .composer > .icon-btn, .composer > .send-btn { flex-basis: 28px; }
+  #voiceBtn {
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    min-height: 28px;
+    border-radius: 8px;
+    box-shadow: none;
+  }
+  #voiceBtn svg { width: 17px; height: 17px; fill: #fff !important; stroke: #fff !important; }
   .send-btn { width: 28px; height: 28px; border-radius: 8px; }
   .composer-hint { display: none; }
   .emoji-picker { width: calc(100vw - 16px); }

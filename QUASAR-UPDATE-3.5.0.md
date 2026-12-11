@@ -1,6 +1,6 @@
 # QUASAR 3.5.0 — native calls and original design update
 
-This build also fixes the mobile voice-message button and makes swipe-right-to-reply reliable.
+This build also fixes the mobile composer so its controls and placeholder stay usable on narrow screens.
 
 It also adds the chat improvements requested for the next update:
 
@@ -61,7 +61,7 @@ git add .
 ```
 
 ```bash
-git commit -m "Fix QUASAR voice button and swipe reply"
+git commit -m "Fix QUASAR mobile composer"
 ```
 
 ```bash
