@@ -117,27 +117,8 @@ kbd {
 }
 .icon-btn:hover { background: var(--bg-hover); color: var(--text); }
 .icon-btn.active { color: var(--accent-2); background: var(--bg-active); }
-#voiceBtn {
-  width: 28px;
-  height: 28px;
-  min-width: 28px;
-  min-height: 28px;
-  flex-basis: 28px;
-  padding: 0;
-  display: inline-flex !important;
-  align-items: center;
-  justify-content: center;
-  opacity: 1 !important;
-  visibility: visible !important;
-  color: #fff !important;
-  background: var(--grad) !important;
-  border: 1px solid rgba(255,255,255,.18);
-  box-shadow: 0 5px 15px rgba(2, 5, 18, .24);
-}
-#voiceBtn svg { display: block; width: 20px; height: 20px; fill: currentColor; }
-#voiceBtn:hover { color: #fff !important; background: var(--grad) !important; filter: brightness(1.1); }
 #voiceBtn:disabled { opacity: .65 !important; filter: grayscale(.2); cursor: not-allowed; }
-#voiceBtn.active { color: #fff !important; background: var(--danger) !important; }
+#voiceBtn.active { color: #fff; background: var(--danger); }
 
 /* ── auth ────────────────────────────────────────────────────────────── */
 .auth-screen {
@@ -1222,15 +1203,6 @@ body { letter-spacing: -.006em; }
   .composer textarea { min-width: 0; width: 100%; min-height: 36px; padding: 9px 3px; font-size: 14px; line-height: 1.35; }
   .composer .icon-btn { width: 28px; height: 28px; }
   .composer > .icon-btn, .composer > .send-btn { flex-basis: 28px; }
-  #voiceBtn {
-    width: 28px;
-    height: 28px;
-    min-width: 28px;
-    min-height: 28px;
-    border-radius: 8px;
-    box-shadow: none;
-  }
-  #voiceBtn svg { width: 17px; height: 17px; fill: #fff !important; stroke: #fff !important; }
   .send-btn { width: 28px; height: 28px; border-radius: 8px; }
   .composer-hint { display: none; }
   .emoji-picker { width: calc(100vw - 16px); }
@@ -2251,19 +2223,3 @@ html[data-theme="light"] .thread-composer textarea {
 }
 .audio-player.unavailable .audio-progress { opacity: .35; }
 
-#voiceBtn,
-#voiceBtn.active {
-  width: 24px !important;
-  height: 24px !important;
-  min-width: 24px !important;
-  min-height: 24px !important;
-  flex-basis: 24px !important;
-  padding: 0 !important;
-  border-radius: 7px !important;
-  transform: none !important;
-}
-
-#voiceBtn svg {
-  width: 15px !important;
-  height: 15px !important;
-}
