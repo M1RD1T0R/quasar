@@ -653,6 +653,21 @@ function ensureAudio() {
   return remoteAudio;
 }
 
+function callIcon(name) {
+  const paths = {
+    mic: '<path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"/><path d="M19 11a7 7 0 0 1-14 0"/><path d="M12 18v3"/><path d="M8 21h8"/>',
+    micOff: '<path d="m4 4 16 16"/><path d="M9 9v3a3 3 0 0 0 5.1 2.1"/><path d="M15 9V6a3 3 0 0 0-5.6-1.5"/><path d="M19 11a7 7 0 0 1-2 4.9"/><path d="M5 11a7 7 0 0 0 10.2 6.1"/><path d="M12 18v3"/><path d="M8 21h8"/>',
+    deafen: '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M4 14h3v5H5a1 1 0 0 1-1-1z"/><path d="M20 14h-3v5h2a1 1 0 0 0 1-1z"/><path d="m17 5 3 3"/>',
+    share: '<rect x="3" y="5" width="18" height="13" rx="2"/><path d="M8 21h8"/><path d="M12 18v3"/><path d="m9 12 3-3 3 3"/><path d="M12 9v6"/>',
+    end: '<path d="M5 5l14 14"/><path d="M19 5 5 19"/>',
+  };
+  return el('span', {
+    class: 'call-btn-icon',
+    'aria-hidden': 'true',
+    html: `<svg viewBox="0 0 24 24">${paths[name] || paths.mic}</svg>`,
+  });
+}
+
 function renderDock() {
   if (!call) { dock?.remove(); dock = null; return; }
   if (!dock) dock = buildDock();
@@ -665,10 +680,10 @@ function buildDock() {
   const avatar = el('div', { class: 'ci-avatar call-avatar' });
   const name = el('strong', { class: 'call-name' });
   const status = el('span', { class: 'call-status' });
-  const micBtn = el('button', { class: 'call-btn', title: 'Mute microphone  Alt+M', 'aria-label': 'Mute microphone' }, '🎙');
-  const deafBtn = el('button', { class: 'call-btn', title: 'Deafen  Alt+D', 'aria-label': 'Deafen' }, '🎧');
-  const shareBtn = el('button', { class: 'call-btn', title: 'Share your screen  Alt+S', 'aria-label': 'Share your screen' }, '🖥');
-  const endBtn = el('button', { class: 'call-btn end', title: 'Leave call  Alt+Q', 'aria-label': 'Leave call' }, '✕');
+  const micBtn = el('button', { class: 'call-btn', title: 'Mute microphone  Alt+M', 'aria-label': 'Mute microphone' }, callIcon('mic'));
+  const deafBtn = el('button', { class: 'call-btn', title: 'Deafen  Alt+D', 'aria-label': 'Deafen' }, callIcon('deafen'));
+  const shareBtn = el('button', { class: 'call-btn', title: 'Share your screen  Alt+S', 'aria-label': 'Share your screen' }, callIcon('share'));
+  const endBtn = el('button', { class: 'call-btn end', title: 'Leave call  Alt+Q', 'aria-label': 'Leave call' }, callIcon('end'));
   const volumeLabel = el('span', { class: 'call-volume-label', text: `Volume ${getParticipantVolume(call.peer.id)}%` });
   const volume = el('input', {
     class: 'call-volume', type: 'range', min: '0', max: '200', step: '1',
@@ -703,12 +718,12 @@ function buildDock() {
       paintAvatar(avatar, call.peer);
       name.textContent = call.peer.displayName || call.peer.username || 'Call';
       micBtn.classList.toggle('off', muted);
-      micBtn.textContent = muted ? '🔇' : '🎙';
+      micBtn.textContent = '';
+      micBtn.append(callIcon(muted ? 'micOff' : 'mic'));
       micBtn.title = muted ? 'Unmute microphone  Alt+M' : 'Mute microphone  Alt+M';
       deafBtn.classList.toggle('off', deafened);
       shareBtn.classList.toggle('on', !!shareStream);
       shareBtn.classList.toggle('hidden', !shareSupported());
-      endBtn.textContent = call.state === 'ringing' ? '✕' : '✕';
       if (call.state === 'ringing') setStatus('Ringing…');
       else if (call.state === 'connecting') setStatus('Connecting…');
       else if (call.state === 'active') setStatus(elapsed());

@@ -1377,8 +1377,11 @@ body.in-call .main { padding-top: calc(var(--call-h) + env(safe-area-inset-top, 
 .call-btn {
   width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
   background: var(--bg-hover); color: var(--text); font-size: 17px; flex: none;
-  transition: background .15s, transform .12s;
+  overflow: visible; transition: background .15s, transform .12s;
 }
+.call-btn-icon { width: 21px; height: 21px; display: block; position: relative; z-index: 1; pointer-events: none; }
+.call-btn-icon svg { width: 100%; height: 100%; display: block; fill: none; stroke: currentColor;
+  stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .call-btn:hover { background: var(--bg-active); transform: translateY(-1px); }
 .call-btn.off { background: rgba(244,63,94,.22); color: #fda4af; }
 .call-btn.on { background: rgba(34,197,94,.25); color: #86efac; }
