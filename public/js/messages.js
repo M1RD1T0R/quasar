@@ -5,6 +5,7 @@ import {
 } from './core.js?v=3.5.7';
 import { actions } from './actions.js?v=3.5.7';
 import { openEmojiPicker, QUICK } from './emoji.js?v=3.5.7';
+import { audioPlayerNode } from './audio-player.js?v=3.5.9';
 
 const GROUP_WINDOW_MS = 5 * 60_000;
 
@@ -29,15 +30,15 @@ function attachmentNode(att, voiceMessage = false) {
       el('video', { src: att.url, controls: true, preload: 'metadata' }));
   }
   if (att.mime?.startsWith('audio/')) {
-    const audio = el('audio', { src: att.url, controls: true, preload: 'metadata' });
-    if (!voiceMessage) return el('div', { class: 'att-audio' }, audio);
+    const player = audioPlayerNode(att.url, voiceMessage ? 'Play voice message' : 'Play audio');
+    if (!voiceMessage) return el('div', { class: 'att-audio' }, player);
     return el('div', { class: 'att-audio voice-message' },
       el('div', { class: 'voice-message-head' },
         el('span', { class: 'voice-message-icon', text: '🎙' }),
         el('div', { class: 'voice-message-copy' },
           el('strong', { text: 'Voice message' }),
-          el('span', { text: 'Tap to listen' }))),
-      audio);
+          el('span', { text: 'Tap the play button to listen' }))),
+      player);
   }
   const icon = att.mime === 'application/pdf' ? 'PDF'
     : att.mime?.startsWith('text/') ? 'TXT'

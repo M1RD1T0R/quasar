@@ -12,7 +12,7 @@ import {
 } from './realtime.js?v=3.5.7';
 import {
   renderStream, appendMessage, replaceMessage, markDeleted, paintReactions, closeLightbox,
-} from './messages.js?v=3.5.7';
+} from './messages.js?v=3.5.9';
 import {
   renderChatList, renderMeBar, renderFriendsView, renderSavedView, renderMembersPanel,
   renderThreadsPanel, renderPinsPanel, renderSearchPanel, openThreadPanel, closeRightPanel,
@@ -31,7 +31,7 @@ import {
 } from './voice.js?v=3.5.7';
 import {
   initVoiceMessages, updateVoiceMessages, resetVoiceMessages,
-} from './voice-messages.js?v=3.5.7';
+} from './voice-messages.js?v=3.5.9';
 
 const ANDROID_PACKAGE_ID = 'app.netlify.quasar_chats.twa';
 const MIN_ANDROID_VERSION = '3.5.0';
@@ -1333,7 +1333,7 @@ function wireUI() {
   // caches /api or /ws, so messages and sessions always come from the network).
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js?v=3.5.8').catch(() => { /* not fatal */ });
+      navigator.serviceWorker.register('/sw.js?v=3.5.9').catch(() => { /* not fatal */ });
     });
   }
 

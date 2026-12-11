@@ -1,4 +1,5 @@
 import { S, $, el, toast } from './core.js?v=3.5.7';
+import { audioPlayerNode } from './audio-player.js?v=3.5.9';
 
 let recorder = null;
 let micStream = null;
@@ -77,8 +78,7 @@ function render(state, detail = '') {
   }
 
   if (state === 'preview') {
-    const audio = el('audio', { controls: true, preload: 'metadata' });
-    if (previewUrl) audio.src = previewUrl;
+    const audio = audioPlayerNode(previewUrl, 'Play voice message preview');
     node.append(
       el('span', { class: 'voice-message-icon', text: '🎙' }),
       el('div', { class: 'voice-message-copy' },

@@ -4,7 +4,7 @@ import {
   ownerTag, staffTag, boostTag,
 } from './core.js?v=3.5.7';
 import { actions } from './actions.js?v=3.5.7';
-import { messageNode, renderStream } from './messages.js?v=3.5.7';
+import { messageNode, renderStream } from './messages.js?v=3.5.9';
 import { profileDialog, roomSettingsDialog, newDmDialog, newRoomDialog, joinRoomDialog, inviteDialog } from './modals.js?v=3.5.7';
 
 /* ── chat list + rail ────────────────────────────────────────────────── */
