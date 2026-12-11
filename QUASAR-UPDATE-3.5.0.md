@@ -1,5 +1,15 @@
 # QUASAR 3.5.0 — native calls and original design update
 
+This build also adds the chat improvements requested for the next update:
+
+- Record and send voice messages in direct messages and groups.
+- Swipe a message from left to right to reply.
+- BOOST gifts play the animated unlock celebration with a matching sound.
+- `#announcements` stays read-only for ordinary members; admins, the group owner, staff, and the app owner can publish there.
+
+These three chat improvements are web updates. If the phone already has the
+QUASAR 3.5.0 native-call APK, no new APK is required just for them.
+
 This update makes calls work directly inside QUASAR:
 
 - Android calls use a native **QUASAR call screen** and native WebRTC audio/video.

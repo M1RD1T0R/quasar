@@ -3,32 +3,35 @@ import {
   paintAvatar, avatarNode, PALETTE, isScrolledNearBottom, debounce, fullTime, contextMenu,
   hideContextMenu, memberByUsername, uploadBlob, loadNitro, refreshEmoji, emojiCatalogue, NITRO, mb,
   refreshPush, registerFcmToken,
-} from './core.js?v=3.5.5';
-import { actions } from './actions.js?v=3.5.5';
-import { ALL, QUICK, openEmojiPicker, closeEmojiPicker, searchEmoji, rememberEmoji } from './emoji.js?v=3.5.5';
+} from './core.js?v=3.5.6';
+import { actions } from './actions.js?v=3.5.6';
+import { ALL, QUICK, openEmojiPicker, closeEmojiPicker, searchEmoji, rememberEmoji } from './emoji.js?v=3.5.6';
 import {
   startRealtime, watchRoom, connectInbox, closeInbox, stopRealtime, sendWatch, startPolling,
   resumeRealtime, pauseRealtime, hasLiveInbox,
-} from './realtime.js?v=3.5.5';
+} from './realtime.js?v=3.5.6';
 import {
   renderStream, appendMessage, replaceMessage, markDeleted, paintReactions, closeLightbox,
-} from './messages.js?v=3.5.5';
+} from './messages.js?v=3.5.6';
 import {
   renderChatList, renderMeBar, renderFriendsView, renderSavedView, renderMembersPanel,
   renderThreadsPanel, renderPinsPanel, renderSearchPanel, openThreadPanel, closeRightPanel,
   renderHome,
-} from './panels.js?v=3.5.5';
+} from './panels.js?v=3.5.6';
 import {
   modal, closeModal, newRoomDialog, joinRoomDialog, newDmDialog, inviteDialog, pollDialog,
   statusDialog, profileDialog, roomSettingsDialog, settingsDialog, notificationsWelcome, channelDialog, showBoostUnlock,
-} from './modals.js?v=3.5.5';
+} from './modals.js?v=3.5.6';
 import {
   startCall, handleCallEvent, callHotkeys, inCall, hangUp,
   openIncomingPushCall, acceptPushCall,
-} from './calls.js?v=3.5.5';
+} from './calls.js?v=3.5.6';
 import {
   mountVoicePanel, leaveVoiceChannel, handleVoiceEvent, voiceIsActive,
-} from './voice.js?v=3.5.5';
+} from './voice.js?v=3.5.6';
+import {
+  initVoiceMessages, updateVoiceMessages, resetVoiceMessages,
+} from './voice-messages.js?v=3.5.6';
 
 const ANDROID_PACKAGE_ID = 'app.netlify.quasar_chats.twa';
 const MIN_ANDROID_VERSION = '3.5.0';
@@ -380,6 +383,7 @@ async function openRoom(code) {
     if (chat?.code) code = String(chat.code).toLowerCase();
   }
   if (voiceIsActive()) leaveVoiceChannel();
+  resetVoiceMessages();
   S.code = code;
   S.messages = []; S.threadMessages = []; S.polls = {}; S.replyTo = null; S.editing = null;
   S.uploads = []; S.hasMore = false; S.seq = 0; S.rev = -1; S.unreadMarker = null;
@@ -613,6 +617,7 @@ function updateComposerState() {
   bar.textContent = notice;
   $('#composer').classList.toggle('disabled', !!timedOut || cannotSend);
   $('#pollBtn').classList.toggle('hidden', !S.permissions.createPoll);
+  updateVoiceMessages();
   const name = S.room?.kind === 'dm' ? $('#chatName').textContent : (S.room?.name || 'this chat');
   $('#input').placeholder = S.editing ? 'Edit your message…' : `Message ${name}`;
 }
@@ -654,8 +659,12 @@ async function sendMessage() {
   const ta = $('#input');
   let text = ta.value.trim();
   const files = S.uploads.filter(u => u.key);
-  if (!text && !files.length) return;
-  if (!S.code) return;
+  if (S.uploads.some(u => !u.key)) {
+    toast('Wait for attachments to finish uploading.', 'err');
+    return false;
+  }
+  if (!text && !files.length) return false;
+  if (!S.code) return false;
 
   // Slash commands
   const slash = /^\/(\w+)\s*(.*)$/.exec(text);
@@ -682,14 +691,23 @@ async function sendMessage() {
     try {
       const res = await api(`/api/messages/${id}/edit`, { method: 'POST', body: { body: text } });
       replaceMessage(res.message);
-    } catch (err) { toast(err.message, 'err'); $('#input').value = text; }
-    return;
+      return true;
+    } catch (err) {
+      toast(err.message, 'err');
+      $('#input').value = text;
+      return false;
+    }
   }
 
   ta.value = '';
   autosize();
   store.del('draft.' + S.code);
-  const payload = { body: text, replyTo: S.replyTo?.id || null, attachments: files.map(f => f.key) };
+  const payload = {
+    body: text,
+    replyTo: S.replyTo?.id || null,
+    attachments: files.map(f => f.key),
+    voiceMessage: files.some(f => f.voiceMessage && f.mime?.startsWith('audio/')),
+  };
   clearReply();
   S.uploads = [];
   renderUploads();
@@ -705,8 +723,12 @@ async function sendMessage() {
   } catch (err) {
     toast(err.message, 'err');
     $('#input').value = text;
+    S.uploads = files;
+    renderUploads();
     autosize();
+    return false;
   }
+  return true;
 }
 
 async function postPoll(poll) {
@@ -754,7 +776,7 @@ function renderUploads() {
   bar.classList.toggle('hidden', S.uploads.length === 0);
   for (const u of S.uploads) {
     const chip = el('div', { class: 'upload-chip' + (u.key ? '' : ' pending') },
-      u.mime?.startsWith('image/') && u.url ? el('img', { src: u.url, alt: '' }) : el('span', { text: '📎' }),
+      u.mime?.startsWith('image/') && u.url ? el('img', { src: u.url, alt: '' }) : el('span', { text: u.voiceMessage ? '🎙' : '📎' }),
       el('span', { class: 'uc-name', text: u.filename }),
       u.key ? null : el('span', {
         class: 'uc-progress',
@@ -765,10 +787,11 @@ function renderUploads() {
   }
 }
 
-async function uploadFiles(fileList) {
+async function uploadFiles(fileList, { voiceMessage = false, throwOnError = false } = {}) {
   const files = [...fileList].slice(0, 10 - S.uploads.length);
+  const uploaded = [];
   for (const file of files) {
-    const entry = { filename: file.name, mime: file.type, size: file.size, key: null, url: null, progress: 0 };
+    const entry = { filename: file.name, mime: file.type, size: file.size, key: null, url: null, progress: 0, voiceMessage };
     S.uploads.push(entry);
     renderUploads();
     try {
@@ -781,9 +804,14 @@ async function uploadFiles(fileList) {
     } catch (err) {
       toast(`${file.name}: ${err.message}`, 'err');
       S.uploads = S.uploads.filter(x => x !== entry);
+      renderUploads();
+      if (throwOnError) throw err;
+      continue;
     }
     renderUploads();
+    uploaded.push(entry);
   }
+  return uploaded[0] || null;
 }
 
 /* ── autocomplete (@mentions and :emoji:) ────────────────────────────── */
@@ -1109,6 +1137,7 @@ if ('serviceWorker' in navigator) {
   });
 }
 window.addEventListener('quasar:me', () => { renderMeBar(); });
+window.addEventListener('quasar:uploads-changed', renderUploads);
 window.addEventListener('quasar:friends', () => {
   renderChatList();
   // Leave the "Add friend" pane alone so its confirmation message survives.
@@ -1209,6 +1238,10 @@ function wireUI() {
   };
   $('#attachBtn').onclick = () => $('#fileInput').click();
   $('#fileInput').onchange = e => { uploadFiles(e.target.files); e.target.value = ''; };
+  initVoiceMessages({
+    upload: file => uploadFiles([file], { voiceMessage: true, throwOnError: true }),
+    send: () => sendMessage(),
+  });
   $('#jumpBottom').onclick = () => {
     $('#stream').scrollTop = $('#stream').scrollHeight;
     $('#jumpBottom').classList.add('hidden');
@@ -1294,7 +1327,7 @@ function wireUI() {
   // caches /api or /ws, so messages and sessions always come from the network).
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js?v=3.5.5').catch(() => { /* not fatal */ });
+      navigator.serviceWorker.register('/sw.js?v=3.5.6').catch(() => { /* not fatal */ });
     });
   }
 

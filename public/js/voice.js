@@ -1,9 +1,9 @@
-import { S, el, api, toast, paintAvatar } from './core.js?v=3.5.5';
-import { sendVoice } from './realtime.js?v=3.5.5';
+import { S, el, api, toast, paintAvatar } from './core.js?v=3.5.6';
+import { sendVoice } from './realtime.js?v=3.5.6';
 import {
   attachRemoteAudio, detachAllRemoteAudio, detachRemoteAudio,
   getParticipantVolume, setParticipantVolume, setRemoteDeafened,
-} from './audio-routing.js?v=3.5.5';
+} from './audio-routing.js?v=3.5.6';
 
 const peers = new Map();
 const peerJobs = new Map();

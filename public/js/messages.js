@@ -2,15 +2,15 @@ import {
   S, $, el, esc, api, toast, ping, clockTime, fullTime, dayKey, dayLabel,
   fileSize, avatarNode, paintAvatar, contextMenu, isScrolledNearBottom, memberById, messageTime, ownerTag, staffTag,
   emojiCatalogue, emojiImage, guardEmojiImages, NITRO,
-} from './core.js?v=3.5.5';
-import { actions } from './actions.js?v=3.5.5';
-import { openEmojiPicker, QUICK } from './emoji.js?v=3.5.5';
+} from './core.js?v=3.5.6';
+import { actions } from './actions.js?v=3.5.6';
+import { openEmojiPicker, QUICK } from './emoji.js?v=3.5.6';
 
 const GROUP_WINDOW_MS = 5 * 60_000;
 
 /* ── attachment rendering ────────────────────────────────────────────── */
 
-function attachmentNode(att) {
+function attachmentNode(att, voiceMessage = false) {
   if (att.mime?.startsWith('image/')) {
     const img = el('img', { src: att.url, alt: att.filename, loading: 'lazy' });
     if (att.width && att.height) {
@@ -29,8 +29,15 @@ function attachmentNode(att) {
       el('video', { src: att.url, controls: true, preload: 'metadata' }));
   }
   if (att.mime?.startsWith('audio/')) {
-    return el('div', { class: 'att-audio' },
-      el('audio', { src: att.url, controls: true, preload: 'metadata' }));
+    const audio = el('audio', { src: att.url, controls: true, preload: 'metadata' });
+    if (!voiceMessage) return el('div', { class: 'att-audio' }, audio);
+    return el('div', { class: 'att-audio voice-message' },
+      el('div', { class: 'voice-message-head' },
+        el('span', { class: 'voice-message-icon', text: '🎙' }),
+        el('div', { class: 'voice-message-copy' },
+          el('strong', { text: 'Voice message' }),
+          el('span', { text: 'Tap to listen' }))),
+      audio);
   }
   const icon = att.mime === 'application/pdf' ? 'PDF'
     : att.mime?.startsWith('text/') ? 'TXT'
@@ -99,13 +106,16 @@ export function paintReactions(container, m) {
       onclick: () => toggleReaction(m.id, key),
     }, emojiDisplay(key), el('span', { class: 'count', text: String(users.length) })));
   }
-  container.append(el('button', {
-    class: 'reaction-add', title: 'Add reaction', 'data-emoji-anchor': '1',
-    onclick: e => openEmojiPicker(e.currentTarget, char => toggleReaction(m.id, char)),
-  }, '+'));
+  if (S.permissions.react) {
+    container.append(el('button', {
+      class: 'reaction-add', title: 'Add reaction', 'data-emoji-anchor': '1',
+      onclick: e => openEmojiPicker(e.currentTarget, char => toggleReaction(m.id, char)),
+    }, '+'));
+  }
 }
 
 export async function toggleReaction(messageId, emoji) {
+  if (!S.permissions.react) return;
   try {
     const res = await api(`/api/rooms/${S.code}/react`, { method: 'POST', body: { messageId, emoji } });
     const m = S.messages.find(x => x.id === messageId) || S.threadMessages.find(x => x.id === messageId);
@@ -176,7 +186,7 @@ function pollNode(m) {
 }
 
 async function showPollVotes(m, tally) {
-  const { modal } = await import('./modals.js?v=3.5.5');
+  const { modal } = await import('./modals.js?v=3.5.6');
   const body = el('div', { class: 'poll-votes' });
   (m.meta?.poll?.options || []).forEach((label, i) => {
     const voters = tally.voters?.[i] || [];
@@ -241,13 +251,13 @@ function toolbar(m) {
   const canManage = S.permissions.manageMessages;
   const tools = el('div', { class: 'msg-tools' });
 
-  tools.append(toolButton('Add reaction', 'reaction', e => openEmojiPicker(e.currentTarget, char => toggleReaction(m.id, char))));
-  tools.append(toolButton('Reply', 'reply', () => actions.reply(m)));
-  if (!m.threadId) {
+  if (S.permissions.react) tools.append(toolButton('Add reaction', 'reaction', e => openEmojiPicker(e.currentTarget, char => toggleReaction(m.id, char))));
+  if (S.permissions.send) tools.append(toolButton('Reply', 'reply', () => actions.reply(m)));
+  if (!m.threadId && S.permissions.thread) {
     tools.append(toolButton('Create thread', 'thread', () => actions.openThread(m)));
   }
   tools.append(toolButton(m.bookmarked ? 'Remove from saved' : 'Save message', 'bookmark', () => toggleBookmark(m)));
-  if (mine && m.kind !== 'poll') {
+  if (mine && m.kind !== 'poll' && m.kind !== 'voice') {
     tools.append(toolButton('Edit', 'edit', () => actions.edit(m)));
   }
   if (S.permissions.pin) {
@@ -268,14 +278,14 @@ function messageMenu(e, m) {
     { label: 'Copy message link', icon: '🔗', action: () => copyText(`${location.origin}/#/r/${S.code}?m=${m.id}`) },
     { label: 'Copy message ID', icon: '#', action: () => copyText(m.id) },
     { sep: true },
-    { label: m.pinned ? 'Unpin message' : 'Pin message', icon: '📌', action: () => togglePin(m) },
+    ...(S.permissions.pin ? [{ label: m.pinned ? 'Unpin message' : 'Pin message', icon: '📌', action: () => togglePin(m) }] : []),
     { label: m.bookmarked ? 'Remove from saved' : 'Save message', icon: '★', action: () => toggleBookmark(m) },
   ];
-  if (!m.threadId) items.push({ label: 'Create thread', icon: '🧵', action: () => actions.openThread(m) });
+  if (!m.threadId && S.permissions.thread) items.push({ label: 'Create thread', icon: '🧵', action: () => actions.openThread(m) });
   if (m.editedAt) items.push({ label: 'View edit history', icon: '🕘', action: () => showEdits(m) });
   items.push({ sep: true });
   items.push({ label: 'View profile', icon: '👤', action: () => actions.openProfile(m.username) });
-  if (mine && m.kind !== 'poll') items.push({ label: 'Edit message', icon: '✎', action: () => actions.edit(m) });
+  if (mine && m.kind !== 'poll' && m.kind !== 'voice') items.push({ label: 'Edit message', icon: '✎', action: () => actions.edit(m) });
   if (mine || S.permissions.manageMessages) {
     items.push({ sep: true }, { label: 'Delete message', icon: '🗑', danger: true, action: () => deleteMessage(m) });
   }
@@ -347,8 +357,9 @@ export function messageNode(m, prev) {
     && prev.kind !== 'system';
 
   const mentioned = !mine && (m.mentionEveryone || (m.mentions || []).includes(String(S.user.id)));
+  const voiceMessage = m.kind === 'voice' || m.meta?.voiceMessage === true;
   const row = el('div', {
-    class: 'msg' + (grouped ? ' grouped' : '') + (mentioned ? ' mentioned' : ''),
+    class: 'msg' + (grouped ? ' grouped' : '') + (mentioned ? ' mentioned' : '') + (voiceMessage ? ' voice-message-row' : ''),
     dataset: { msgId: m.id, userId: m.userId },
   });
 
@@ -413,7 +424,7 @@ export function messageNode(m, prev) {
       else main.append(mark);
     }
     if (m.attachments?.length) {
-      main.append(el('div', { class: 'attachments' }, m.attachments.map(attachmentNode)));
+      main.append(el('div', { class: 'attachments' }, m.attachments.map(att => attachmentNode(att, voiceMessage))));
     }
     if (m.kind === 'poll') {
       main.append(el('div', { class: 'poll-holder' }, pollNode(m)));
@@ -436,15 +447,22 @@ export function messageNode(m, prev) {
   }
 
   // Touch devices: press and hold a message to reveal its toolbar, double-tap to react.
+  // A left-to-right swipe is a separate, deliberate gesture for replying.
   // The timestamp lives outside the node: a live update can re-render the row
   // between the two taps, and a per-node variable would forget the first one.
   let holdTimer = null;
   let holdPoint = null;
+  let swipePoint = null;
+  let swipeTriggered = false;
   let suppressClickUntil = 0;
   const clearHold = () => {
     clearTimeout(holdTimer);
     holdTimer = null;
     holdPoint = null;
+  };
+  const clearSwipe = () => {
+    swipePoint = null;
+    row.classList.remove('swipe-reply');
   };
   const revealTools = () => {
     suppressClickUntil = Date.now() + 700;
@@ -456,6 +474,8 @@ export function messageNode(m, prev) {
     if (m.deleted || e.button > 0 || e.pointerType === 'mouse'
         || e.target.closest('button, a, .spoiler, .mention, .reaction')) return;
     holdPoint = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    swipePoint = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    swipeTriggered = false;
     clearTimeout(holdTimer);
     holdTimer = setTimeout(() => {
       if (holdPoint?.id === e.pointerId) revealTools();
@@ -463,11 +483,31 @@ export function messageNode(m, prev) {
   });
   row.addEventListener('pointermove', e => {
     if (!holdPoint || e.pointerId !== holdPoint.id) return;
-    if (Math.hypot(e.clientX - holdPoint.x, e.clientY - holdPoint.y) > 10) clearHold();
+    const dx = e.clientX - holdPoint.x;
+    const dy = e.clientY - holdPoint.y;
+    if (!swipeTriggered && e.pointerType !== 'mouse' && S.permissions.send
+        && dx > 68 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+      swipeTriggered = true;
+      clearHold();
+      row.classList.add('swipe-reply');
+      suppressClickUntil = Date.now() + 900;
+      try { row.setPointerCapture?.(e.pointerId); } catch { /* ignore */ }
+      setTimeout(() => row.classList.remove('swipe-reply'), 520);
+      try { navigator.vibrate?.(18); } catch { /* ignore */ }
+      e.preventDefault();
+      actions.reply(m);
+      return;
+    }
+    if (Math.hypot(dx, dy) > 10) clearHold();
   });
-  row.addEventListener('pointerup', clearHold);
-  row.addEventListener('pointercancel', clearHold);
-  row.addEventListener('pointerleave', clearHold);
+  const finishPointer = () => {
+    clearHold();
+    clearSwipe();
+    swipeTriggered = false;
+  };
+  row.addEventListener('pointerup', finishPointer);
+  row.addEventListener('pointercancel', finishPointer);
+  row.addEventListener('pointerleave', finishPointer);
   row.addEventListener('click', e => {
     if (e.target.closest('button, a, .spoiler, .mention, .reaction')) return;
     if (Date.now() < suppressClickUntil) {
@@ -476,7 +516,7 @@ export function messageNode(m, prev) {
     }
     const now = Date.now();
     const key = String(m.id);
-    if (!m.deleted && now - (lastTapByMsg.get(key) || 0) < 420) {
+    if (S.permissions.react && !m.deleted && now - (lastTapByMsg.get(key) || 0) < 420) {
       lastTapByMsg.delete(key);
       quickReact(row, m);
       return;
@@ -485,7 +525,7 @@ export function messageNode(m, prev) {
   });
   // Desktop: double-click does the same thing.
   row.addEventListener('dblclick', e => {
-    if (m.deleted || e.target.closest('button, a, .spoiler, .mention, .reaction')) return;
+    if (m.deleted || !S.permissions.react || e.target.closest('button, a, .spoiler, .mention, .reaction')) return;
     e.preventDefault();
     window.getSelection()?.removeAllRanges();
     quickReact(row, m);
@@ -498,14 +538,14 @@ export function messageNode(m, prev) {
     }
     e.preventDefault();
     contextMenu(e.clientX, e.clientY, [
-      { label: 'Reply', icon: '↩', action: () => actions.reply(m) },
-      { label: 'Add reaction', icon: '☺', action: () => openEmojiPicker(row, c => toggleReaction(m.id, c)) },
+      ...(S.permissions.send ? [{ label: 'Reply', icon: '↩', action: () => actions.reply(m) }] : []),
+      ...(S.permissions.react ? [{ label: 'Add reaction', icon: '☺', action: () => openEmojiPicker(row, c => toggleReaction(m.id, c)) }] : []),
       { label: 'Copy text', icon: '📋', action: () => copyText(m.body) },
       { label: 'Copy link', icon: '🔗', action: () => copyText(`${location.origin}/#/r/${S.code}?m=${m.id}`) },
       { sep: true },
       { label: m.bookmarked ? 'Remove from saved' : 'Save message', icon: '★', action: () => toggleBookmark(m) },
       { label: 'View profile', icon: '👤', action: () => actions.openProfile(m.username) },
-      ...(String(m.userId) === String(S.user.id) && m.kind !== 'poll'
+      ...(String(m.userId) === String(S.user.id) && m.kind !== 'poll' && m.kind !== 'voice'
         ? [{ label: 'Edit', icon: '✎', action: () => actions.edit(m) }] : []),
       ...((String(m.userId) === String(S.user.id) || S.permissions.manageMessages)
         ? [{ sep: true }, { label: 'Delete', icon: '🗑', danger: true, action: () => deleteMessage(m) }] : []),

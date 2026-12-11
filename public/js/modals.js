@@ -3,9 +3,9 @@ import {
   PALETTE, applyPrefs, savePrefs, contextMenu,
   ownerTag, staffTag, boostTag, boostEmblem, bannerStyle, uploadBlob, refreshEmoji, NITRO, mb, prepareImage, probeImage,
   enablePush, disablePush, pushSupported,
-} from './core.js?v=3.5.5';
-import { actions } from './actions.js?v=3.5.5';
-import { ALL, openEmojiPicker } from './emoji.js?v=3.5.5';
+} from './core.js?v=3.5.6';
+import { actions } from './actions.js?v=3.5.6';
+import { ALL, openEmojiPicker } from './emoji.js?v=3.5.6';
 
 /* ── generic modal ───────────────────────────────────────────────────── */
 
@@ -1431,10 +1431,79 @@ async function boostPane(pane) {
 }
 
 let boostUnlockLayer = null;
+let boostAudioContext = null;
+
+/** A short synthesized launch/chime, so the celebration has a matching sound. */
+function playBoostUnlockSound() {
+  if (S.prefs?.sound === false) return;
+  const AudioContext = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContext) return;
+  const play = () => {
+    try {
+      boostAudioContext ||= new AudioContext();
+      const ctx = boostAudioContext;
+      const start = ctx.currentTime + .025;
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(.0001, start);
+      master.gain.exponentialRampToValueAtTime(.24, start + .045);
+      master.gain.exponentialRampToValueAtTime(.0001, start + 1.35);
+      master.connect(ctx.destination);
+
+      const notes = [
+        { frequency: 220, at: 0, duration: .34, type: 'triangle', level: .34 },
+        { frequency: 330, at: .11, duration: .38, type: 'sine', level: .28 },
+        { frequency: 495, at: .22, duration: .52, type: 'sine', level: .24 },
+        { frequency: 742, at: .38, duration: .72, type: 'sine', level: .16 },
+      ];
+      for (const note of notes) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const when = start + note.at;
+        osc.type = note.type;
+        osc.frequency.setValueAtTime(note.frequency, when);
+        osc.frequency.exponentialRampToValueAtTime(note.frequency * 1.035, when + note.duration);
+        gain.gain.setValueAtTime(.0001, when);
+        gain.gain.exponentialRampToValueAtTime(note.level, when + .035);
+        gain.gain.exponentialRampToValueAtTime(.0001, when + note.duration);
+        osc.connect(gain).connect(master);
+        osc.start(when);
+        osc.stop(when + note.duration + .04);
+      }
+
+      const sweep = ctx.createOscillator();
+      const sweepGain = ctx.createGain();
+      sweep.type = 'sawtooth';
+      sweep.frequency.setValueAtTime(120, start);
+      sweep.frequency.exponentialRampToValueAtTime(820, start + .62);
+      sweepGain.gain.setValueAtTime(.0001, start);
+      sweepGain.gain.exponentialRampToValueAtTime(.06, start + .07);
+      sweepGain.gain.exponentialRampToValueAtTime(.0001, start + .72);
+      sweep.connect(sweepGain).connect(master);
+      sweep.start(start);
+      sweep.stop(start + .76);
+    } catch { /* sound is decorative; the animation still works */ }
+  };
+
+  try {
+    boostAudioContext ||= new AudioContext();
+    if (boostAudioContext.state === 'suspended') {
+      boostAudioContext.resume().then(play).catch(() => {
+        const unlock = () => {
+          window.removeEventListener('pointerdown', unlock);
+          boostAudioContext?.resume().then(play).catch(() => {});
+        };
+        window.addEventListener('pointerdown', unlock, { once: true });
+      });
+    } else {
+      play();
+    }
+  } catch { /* older browsers simply show the animation without sound */ }
+}
 
 /** Full-screen celebration for a newly gifted BOOST. */
 export function showBoostUnlock() {
   if (boostUnlockLayer?.isConnected) return;
+  playBoostUnlockSound();
   const particles = Array.from({ length: 32 }, (_, index) => el('span', {
     class: 'boost-confetti',
     style: `--particle:${index};--left:${(index * 37) % 100}%;--fall:${1.8 + (index % 7) * .22}s;--drift:${(index % 5) - 2}rem;--spin:${(index % 2 ? 1 : -1) * (180 + index * 17)}deg`,
