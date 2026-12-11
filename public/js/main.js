@@ -1217,6 +1217,12 @@ function wireUI() {
   // composer
   $('#loadOlder').onclick = loadOlder;
   $('#sendBtn').onclick = sendMessage;
+  $('#composer').addEventListener('pointerdown', e => {
+    const input = $('#input');
+    if (e.target === input || e.target.closest('button')) return;
+    e.preventDefault();
+    input.focus();
+  });
   $('#replyCancel').onclick = () => { if (S.editing) cancelEdit(); else clearReply(); };
   $('#emojiBtn').setAttribute('data-emoji-anchor', '1');
   $('#emojiBtn').onclick = e => openEmojiPicker(e.currentTarget, char => {
@@ -1327,7 +1333,7 @@ function wireUI() {
   // caches /api or /ws, so messages and sessions always come from the network).
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js?v=3.5.7').catch(() => { /* not fatal */ });
+      navigator.serviceWorker.register('/sw.js?v=3.5.8').catch(() => { /* not fatal */ });
     });
   }
 
