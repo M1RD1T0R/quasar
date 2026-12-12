@@ -1,6 +1,6 @@
 # QUASAR 3.5.0 — native calls and original design update
 
-This build also fixes the mobile composer so its controls and placeholder stay usable on narrow screens.
+This build also fixes invisible or low-contrast buttons in Android WebView and keeps the mobile composer usable on narrow screens.
 
 It also adds the chat improvements requested for the next update:
 

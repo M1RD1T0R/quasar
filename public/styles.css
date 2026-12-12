@@ -2223,3 +2223,69 @@ html[data-theme="light"] .thread-composer textarea {
 }
 .audio-player.unavailable .audio-progress { opacity: .35; }
 
+
+
+/* button contrast and visibility fallback for Android WebView */
+button:not([class]) {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 5px 9px;
+  color: #f7f3ff !important;
+  background: #172238 !important;
+  border: 1px solid rgba(177, 190, 232, .22) !important;
+  border-radius: 8px !important;
+  visibility: visible !important;
+}
+.btn-primary, .btn-accent, .send-btn, .home-new-btn, .audio-play-btn {
+  visibility: visible !important;
+  opacity: 1 !important;
+  color: #fff !important;
+  background: linear-gradient(135deg, #7c3aed 0%, #6366f1 46%, #2dd4bf 100%) !important;
+  border: 1px solid rgba(255, 255, 255, .18) !important;
+  box-shadow: 0 8px 22px rgba(99, 102, 241, .28) !important;
+}
+.btn-danger {
+  visibility: visible !important;
+  opacity: 1 !important;
+  color: #fff !important;
+  background: #e11d48 !important;
+  border: 1px solid rgba(255, 255, 255, .18) !important;
+}
+.btn-ghost, .icon-btn, .round-btn, .home-add-btn, .channel-add, .load-older, .jump-bottom {
+  visibility: visible !important;
+  opacity: 1 !important;
+  color: #f7f3ff !important;
+  background: #172238 !important;
+  border: 1px solid rgba(177, 190, 232, .22) !important;
+}
+.link-btn, .home-link, .rc-jump {
+  visibility: visible !important;
+  opacity: 1 !important;
+  color: #67e8f9 !important;
+}
+.auth-tab, .seg button, .ftab, .sn-item, .mod-buttons button, .nitro-person button,
+.ring-buttons button, .stage-buttons button, .ban-preset, .emoji-pick {
+  visibility: visible !important;
+  opacity: 1 !important;
+  color: #f7f3ff !important;
+}
+.auth-tab.active, .seg button.active, .ftab.active, .sn-item.active, .ban-preset.active {
+  color: #fff !important;
+  background: linear-gradient(135deg, #7c3aed 0%, #6366f1 46%, #2dd4bf 100%) !important;
+}
+.ftab-add, .ftab-add.active {
+  color: #fff !important;
+  background: #16a36d !important;
+}
+.toggle {
+  visibility: visible !important;
+  opacity: 1 !important;
+  background: #2a3857 !important;
+}
+.toggle.on {
+  background: linear-gradient(135deg, #7c3aed 0%, #6366f1 46%, #2dd4bf 100%) !important;
+}
+.btn-primary:disabled, .send-btn:disabled, .audio-play-btn:disabled {
+  opacity: .55 !important;
+  cursor: not-allowed !important;
+}

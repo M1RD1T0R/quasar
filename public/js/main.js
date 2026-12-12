@@ -1338,7 +1338,7 @@ function wireUI() {
   // caches /api or /ws, so messages and sessions always come from the network).
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js?v=3.5.11').catch(() => { /* not fatal */ });
+      navigator.serviceWorker.register('/sw.js?v=3.5.12').catch(() => { /* not fatal */ });
     });
   }
 
