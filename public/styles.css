@@ -2289,3 +2289,31 @@ button:not([class]) {
   opacity: .55 !important;
   cursor: not-allowed !important;
 }
+
+
+/* Composer polish: clear voice affordance without an inner text box */
+#voiceBtn .voice-mic-icon {
+  display: block;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  font-size: 18px;
+  line-height: 1;
+  filter: saturate(.82) brightness(1.08);
+}
+#input,
+#input:focus,
+#input:focus-visible,
+.composer textarea,
+.composer textarea:focus,
+.composer textarea:focus-visible,
+.composer-input,
+.composer-input:focus,
+.composer-input:focus-within {
+  outline: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+.composer-input { border-radius: 0; }
+@media (max-width: 760px) {
+  #voiceBtn .voice-mic-icon { font-size: 16px; }
+}

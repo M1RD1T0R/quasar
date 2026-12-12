@@ -10,7 +10,7 @@
  *    cache, and the old one is deleted. It also means opening the app twice
  *    costs the site owner nothing the second time.
  */
-const VERSION = 'quasar-50f6ffbdc348';
+const VERSION = 'quasar-886365bc3798';
 const SHELL = [
   '/',
   '/styles.css?v=3.5.12',
