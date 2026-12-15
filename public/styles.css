@@ -2869,8 +2869,17 @@ body {
   .home-add-btn { order: 4; width: 100%; min-height: 42px; justify-content: center; }
   .home-add-btn span { display: inline; }
   #emptyMenu { display: none; }
-  .home-body { padding: 2px 12px 18px; }
-  .mobile-account-bar { display: flex; }
+  body:not(.chat-open) .home-body { padding: 2px 12px 88px; }
+  body:not(.chat-open) .view-body { padding-bottom: 88px; }
+  .mobile-account-bar {
+    display: flex;
+    position: fixed;
+    left: var(--rail-w);
+    right: 0;
+    bottom: 0;
+    z-index: 35;
+  }
+  body.chat-open .mobile-account-bar { display: none; }
   .home-friend { width: 78px; }
   .home-row { padding: 8px; }
   body.chat-open .app { grid-template-columns: 1fr; }

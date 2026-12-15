@@ -3,35 +3,35 @@ import {
   paintAvatar, avatarNode, PALETTE, isScrolledNearBottom, debounce, fullTime, contextMenu,
   hideContextMenu, memberByUsername, uploadBlob, loadNitro, refreshEmoji, emojiCatalogue, NITRO, mb,
   refreshPush, registerFcmToken,
-} from './core.js?v=3.5.14';
-import { actions } from './actions.js?v=3.5.14';
-import { ALL, QUICK, openEmojiPicker, closeEmojiPicker, searchEmoji, rememberEmoji } from './emoji.js?v=3.5.14';
+} from './core.js?v=3.5.15';
+import { actions } from './actions.js?v=3.5.15';
+import { ALL, QUICK, openEmojiPicker, closeEmojiPicker, searchEmoji, rememberEmoji } from './emoji.js?v=3.5.15';
 import {
   startRealtime, watchRoom, connectInbox, closeInbox, stopRealtime, sendWatch, startPolling,
   resumeRealtime, pauseRealtime, hasLiveInbox,
-} from './realtime.js?v=3.5.14';
+} from './realtime.js?v=3.5.15';
 import {
   renderStream, appendMessage, replaceMessage, markDeleted, paintReactions, closeLightbox,
-} from './messages.js?v=3.5.14';
+} from './messages.js?v=3.5.15';
 import {
   renderChatList, renderMeBar, renderFriendsView, renderSavedView, renderMembersPanel,
   renderThreadsPanel, renderPinsPanel, renderSearchPanel, openThreadPanel, closeRightPanel,
   renderHome,
-} from './panels.js?v=3.5.14';
+} from './panels.js?v=3.5.15';
 import {
   modal, closeModal, newRoomDialog, joinRoomDialog, newDmDialog, inviteDialog, pollDialog,
   statusDialog, profileDialog, roomSettingsDialog, settingsDialog, notificationsWelcome, channelDialog, showBoostUnlock,
-} from './modals.js?v=3.5.14';
+} from './modals.js?v=3.5.15';
 import {
   startCall, handleCallEvent, callHotkeys, inCall, hangUp,
   openIncomingPushCall, acceptPushCall,
-} from './calls.js?v=3.5.14';
+} from './calls.js?v=3.5.15';
 import {
   mountVoicePanel, leaveVoiceChannel, handleVoiceEvent, voiceIsActive,
-} from './voice.js?v=3.5.14';
+} from './voice.js?v=3.5.15';
 import {
   initVoiceMessages, updateVoiceMessages, resetVoiceMessages,
-} from './voice-messages.js?v=3.5.14';
+} from './voice-messages.js?v=3.5.15';
 
 const ANDROID_PACKAGE_ID = 'app.netlify.quasar_chats.twa';
 const MIN_ANDROID_VERSION = '3.5.0';
@@ -93,6 +93,12 @@ function showView(name) {
   if (name !== 'chat') { closeRightPanel(); renderChatList(); }
   if (name === 'empty') renderHome();
   $('#sidebar').classList.remove('open');
+}
+
+function goHome({ clearHash = true } = {}) {
+  S.code = null;
+  if (clearHash) history.replaceState({}, '', location.pathname + location.search);
+  showView('empty');
 }
 
 /* ── auth screen ─────────────────────────────────────────────────────── */
@@ -210,11 +216,14 @@ function paintAuthAvatar() {
   paintAvatar($('#authAvatarPreview'), { emoji: pickEmoji, color: pickColor });
 }
 
-function showAuth(message) {
+function showAuth(message, { keepSession = false } = {}) {
   if (inCall()) hangUp('signout');
   stopRealtime();
   S.token = null; S.user = null; S.code = null; S.rooms = [];
-  store.del('token');
+  if (!keepSession) {
+    store.del('token');
+    store.del('sessionSnapshot');
+  }
   $('#app').classList.add('hidden');
   $('#auth').classList.remove('hidden');
   closeModal();
@@ -291,6 +300,11 @@ async function enterApp(res) {
   S.friends = res.friends || { friends: [], incoming: [], outgoing: [], blocked: [] };
   S.prefs = { ...S.prefs, ...(res.user.prefs || {}), ...store.get('prefs', {}) };
   store.set('token', res.token);
+  store.set('sessionSnapshot', {
+    user: res.user,
+    rooms: res.rooms || [],
+    friends: res.friends || { friends: [], incoming: [], outgoing: [], blocked: [] },
+  });
   applyPrefs();
   await registerNativePushFromUrl();
 
@@ -310,8 +324,7 @@ async function enterApp(res) {
 
   const code = hashCode();
   if (code) await openRoom(code);
-  else if (S.rooms.length) await openRoom(S.rooms[0].code);
-  else showView('empty');
+  else goHome({ clearHash: false });
 }
 
 async function signOut() {
@@ -970,7 +983,7 @@ function onInboxEvent(ev) {
 async function refreshMe() {
   try {
     const res = await api('/api/me');
-    S.user = { ...S.user, ...res.account };
+    S.user = { ...S.user, ...(res.user || res.account) };
     renderMeBar();
     loadNitro().then(() => {
       if (NITRO.boostUnlockPending) showBoostUnlock();
@@ -1125,7 +1138,7 @@ window.addEventListener('quasar:banned', e => {
   showAuth(`This account is banned${when}.${b.reason ? ' Reason: ' + b.reason : ''}`);
 });
 window.addEventListener('quasar:signout', signOut);
-window.addEventListener('quasar:showempty', () => { S.code = null; showView('empty'); location.hash = ''; });
+window.addEventListener('quasar:showempty', () => goHome());
 window.addEventListener('quasar:showfriends', () => { showView('friends'); renderFriendsView(); });
 
 /* "Mark as read" on a notification: the worker cannot hold a session token, so
@@ -1164,13 +1177,17 @@ window.addEventListener('beforeunload', () => {
 
 function wireUI() {
   // rail + sidebar
-  $('#railHome').onclick = () => { S.code = null; showView('empty'); location.hash = ''; };
+  $('#railHome').onclick = () => goHome();
   $('#railFriends').onclick = $('#sideFriends').onclick = () => { showView('friends'); renderFriendsView(); };
   $('#railBookmarks').onclick = $('#sideSaved').onclick = () => { showView('saved'); renderSavedView(); };
   $('#railSearch').onclick = () => { if (S.view !== 'chat') showView('friends'); renderSearchPanel(); };
   $('#railNewRoom').onclick = $('#newGroupBtn').onclick = $('#emptyCreateGroup').onclick = newRoomDialog;
-  $('#railSettings').onclick = $('#mobileAccountSettings').onclick = () => settingsDialog();
-  $('#railMe').onclick = $('#mobileAccountAvatar').onclick = () => profileDialog(S.user.username);
+  for (const id of ['railSettings', 'meSettings', 'mobileAccountSettings']) {
+    $('#' + id).onclick = () => settingsDialog();
+  }
+  for (const id of ['railMe', 'meAvatar', 'mobileAccountAvatar']) {
+    $('#' + id).onclick = () => profileDialog(S.user.username);
+  }
   $('#meStatusBtn').onclick = statusDialog;
   // On a phone the drawer is cramped: make the name and status open it too.
   $('#meName').onclick = statusDialog;
@@ -1191,7 +1208,14 @@ function wireUI() {
   };
   $('#quickSwitchBtn').onclick = openQuickSwitcher;
 
-  $('#chatMenu').onclick = () => { S.code = null; showView('empty'); location.hash = ''; };
+  const leaveChat = e => {
+    e?.preventDefault?.();
+    if (S.view === 'chat') goHome();
+  };
+  $('#chatMenu').onclick = leaveChat;
+  $('#chatMenu').addEventListener('pointerup', e => {
+    if (e.pointerType !== 'mouse') leaveChat(e);
+  });
   for (const id of ['friendsMenu', 'savedMenu', 'emptyMenu']) {
     $('#' + id).onclick = () => $('#sidebar').classList.toggle('open');
   }
@@ -1340,7 +1364,7 @@ function wireUI() {
   // caches /api or /ws, so messages and sessions always come from the network).
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js?v=3.5.14').catch(() => { /* not fatal */ });
+      navigator.serviceWorker.register('/sw.js?v=3.5.15').catch(() => { /* not fatal */ });
     });
   }
 
@@ -1443,8 +1467,19 @@ async function boot() {
       offerNotificationsOnce();
       return;
     } catch (err) {
-      if (err.status === 401) { store.del('token'); S.token = null; }
-      else toast('Could not reach the server. Sign in again when you are back online.', 'err');
+      if (err.status === 401) {
+        showAuth('Your session expired. Please sign in again.');
+        return;
+      }
+      const snapshot = store.get('sessionSnapshot');
+      if (snapshot?.user) {
+        await enterApp({ token, ...snapshot });
+        toast('Could not reach the server. Showing your saved chats.', 'err');
+        offerNotificationsOnce();
+        return;
+      }
+      showAuth('Could not reach the server. Your login is saved — try again when you are back online.', { keepSession: true });
+      return;
     }
   }
   showAuth();

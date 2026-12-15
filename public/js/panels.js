@@ -2,10 +2,10 @@ import {
   S, $, el, api, toast, store, shortTime, fullTime, relTime, avatarNode, paintAvatar,
   contextMenu, memberById,
   ownerTag, staffTag, boostTag,
-} from './core.js?v=3.5.14';
-import { actions } from './actions.js?v=3.5.14';
-import { messageNode, renderStream } from './messages.js?v=3.5.14';
-import { profileDialog, roomSettingsDialog, newDmDialog, newRoomDialog, joinRoomDialog, inviteDialog } from './modals.js?v=3.5.14';
+} from './core.js?v=3.5.15';
+import { actions } from './actions.js?v=3.5.15';
+import { messageNode, renderStream } from './messages.js?v=3.5.15';
+import { profileDialog, roomSettingsDialog, newDmDialog, newRoomDialog, joinRoomDialog, inviteDialog } from './modals.js?v=3.5.15';
 
 /* ── chat list + rail ────────────────────────────────────────────────── */
 
@@ -218,8 +218,10 @@ export function renderHome() {
 export function renderMeBar() {
   const u = S.user;
   if (!u) return;
-  paintAvatar($('#railMe'), u, { presence: u.status === 'invisible' ? 'offline' : u.status });
-  paintAvatar($('#mobileAccountAvatar'), u, { presence: u.status === 'invisible' ? 'offline' : u.status });
+  const presence = u.status === 'invisible' ? 'offline' : u.status;
+  for (const node of [$('#railMe'), $('#meAvatar'), $('#mobileAccountAvatar')]) {
+    if (node) paintAvatar(node, u, { presence });
+  }
   $('#meName').textContent = u.displayName;
   $('#mobileAccountName').textContent = u.displayName;
   const meTag = $('#meOwnerTag');
