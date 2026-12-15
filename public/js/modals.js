@@ -3,9 +3,9 @@ import {
   PALETTE, applyPrefs, savePrefs, contextMenu,
   ownerTag, staffTag, boostTag, boostEmblem, bannerStyle, uploadBlob, refreshEmoji, NITRO, mb, prepareImage, probeImage,
   enablePush, disablePush, pushSupported,
-} from './core.js?v=3.5.7';
-import { actions } from './actions.js?v=3.5.7';
-import { ALL, openEmojiPicker } from './emoji.js?v=3.5.7';
+} from './core.js?v=3.5.14';
+import { actions } from './actions.js?v=3.5.14';
+import { ALL, openEmojiPicker } from './emoji.js?v=3.5.14';
 
 /* ── generic modal ───────────────────────────────────────────────────── */
 
@@ -1430,10 +1430,13 @@ async function boostPane(pane) {
   }
 }
 
+const BOOST_UNLOCK_DURATION_MS = 4800;
+const BOOST_UNLOCK_SOUND_SECONDS = BOOST_UNLOCK_DURATION_MS / 1000;
 let boostUnlockLayer = null;
 let boostAudioContext = null;
+let boostUnlockSeenRequest = null;
 
-/** A short synthesized launch/chime, so the celebration has a matching sound. */
+/** A cinematic 4.8-second power-up soundscape, matching the visual timeline. */
 function playBoostUnlockSound() {
   if (S.prefs?.sound === false) return;
   const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -1443,103 +1446,196 @@ function playBoostUnlockSound() {
       boostAudioContext ||= new AudioContext();
       const ctx = boostAudioContext;
       const start = ctx.currentTime + .025;
+      const duration = BOOST_UNLOCK_SOUND_SECONDS;
+
+      const compressor = ctx.createDynamicsCompressor();
+      compressor.threshold.value = -16;
+      compressor.knee.value = 18;
+      compressor.ratio.value = 5;
+      compressor.attack.value = .006;
+      compressor.release.value = .32;
+      compressor.connect(ctx.destination);
+
       const master = ctx.createGain();
       master.gain.setValueAtTime(.0001, start);
-      master.gain.exponentialRampToValueAtTime(.24, start + .045);
-      master.gain.exponentialRampToValueAtTime(.0001, start + 1.35);
-      master.connect(ctx.destination);
+      master.gain.linearRampToValueAtTime(.2, start + .08);
+      master.gain.setValueAtTime(.2, start + duration - .72);
+      master.gain.exponentialRampToValueAtTime(.0001, start + duration);
+      master.connect(compressor);
 
-      const notes = [
-        { frequency: 220, at: 0, duration: .34, type: 'triangle', level: .34 },
-        { frequency: 330, at: .11, duration: .38, type: 'sine', level: .28 },
-        { frequency: 495, at: .22, duration: .52, type: 'sine', level: .24 },
-        { frequency: 742, at: .38, duration: .72, type: 'sine', level: .16 },
-      ];
-      for (const note of notes) {
-        const osc = ctx.createOscillator();
+      const tone = ({ frequency, endFrequency = frequency, at = 0, length = .4, type = 'sine', level = .12, detune = 0 }) => {
+        const oscillator = ctx.createOscillator();
         const gain = ctx.createGain();
-        const when = start + note.at;
-        osc.type = note.type;
-        osc.frequency.setValueAtTime(note.frequency, when);
-        osc.frequency.exponentialRampToValueAtTime(note.frequency * 1.035, when + note.duration);
+        const when = start + at;
+        oscillator.type = type;
+        oscillator.detune.value = detune;
+        oscillator.frequency.setValueAtTime(Math.max(20, frequency), when);
+        oscillator.frequency.exponentialRampToValueAtTime(Math.max(20, endFrequency), when + length);
         gain.gain.setValueAtTime(.0001, when);
-        gain.gain.exponentialRampToValueAtTime(note.level, when + .035);
-        gain.gain.exponentialRampToValueAtTime(.0001, when + note.duration);
-        osc.connect(gain).connect(master);
-        osc.start(when);
-        osc.stop(when + note.duration + .04);
-      }
+        gain.gain.exponentialRampToValueAtTime(level, when + Math.min(.055, length * .22));
+        gain.gain.setValueAtTime(level, when + Math.max(.06, length * .52));
+        gain.gain.exponentialRampToValueAtTime(.0001, when + length);
+        oscillator.connect(gain).connect(master);
+        oscillator.start(when);
+        oscillator.stop(when + length + .035);
+      };
 
-      const sweep = ctx.createOscillator();
-      const sweepGain = ctx.createGain();
-      sweep.type = 'sawtooth';
-      sweep.frequency.setValueAtTime(120, start);
-      sweep.frequency.exponentialRampToValueAtTime(820, start + .62);
-      sweepGain.gain.setValueAtTime(.0001, start);
-      sweepGain.gain.exponentialRampToValueAtTime(.06, start + .07);
-      sweepGain.gain.exponentialRampToValueAtTime(.0001, start + .72);
-      sweep.connect(sweepGain).connect(master);
-      sweep.start(start);
-      sweep.stop(start + .76);
+      tone({ frequency: 48, endFrequency: 108, at: 0, length: 1.55, type: 'sine', level: .28 });
+      tone({ frequency: 73, endFrequency: 146, at: .06, length: 1.42, type: 'triangle', level: .16, detune: -7 });
+      tone({ frequency: 118, endFrequency: 560, at: .12, length: 1.18, type: 'sawtooth', level: .055 });
+
+      const noiseLength = Math.max(1, Math.floor(ctx.sampleRate * .58));
+      const noiseBuffer = ctx.createBuffer(1, noiseLength, ctx.sampleRate);
+      const samples = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < noiseLength; i++) {
+        const fade = 1 - i / noiseLength;
+        samples[i] = (Math.random() * 2 - 1) * fade * fade;
+      }
+      const noise = ctx.createBufferSource();
+      const noiseFilter = ctx.createBiquadFilter();
+      const noiseGain = ctx.createGain();
+      noise.buffer = noiseBuffer;
+      noiseFilter.type = 'bandpass';
+      noiseFilter.frequency.setValueAtTime(220, start + 1.02);
+      noiseFilter.frequency.exponentialRampToValueAtTime(1800, start + 1.42);
+      noiseFilter.Q.value = .8;
+      noiseGain.gain.setValueAtTime(.16, start + 1.02);
+      noiseGain.gain.exponentialRampToValueAtTime(.0001, start + 1.58);
+      noise.connect(noiseFilter).connect(noiseGain).connect(master);
+      noise.start(start + 1.02);
+      noise.stop(start + 1.62);
+
+      const chord = [
+        { frequency: 110, type: 'triangle', level: .16, detune: -5 },
+        { frequency: 164.81, type: 'triangle', level: .13, detune: 5 },
+        { frequency: 220, type: 'sine', level: .12, detune: -4 },
+        { frequency: 277.18, type: 'sine', level: .1, detune: 4 },
+        { frequency: 329.63, type: 'sine', level: .085, detune: -3 },
+      ];
+      chord.forEach((note, index) => tone({
+        ...note,
+        endFrequency: note.frequency * 1.025,
+        at: .92 + index * .055,
+        length: 3.55 - index * .12,
+      }));
+
+      const sparkleNotes = [440, 554.37, 659.25, 880, 659.25, 987.77, 1174.66];
+      sparkleNotes.forEach((frequency, index) => tone({
+        frequency,
+        endFrequency: frequency * 1.018,
+        at: 1.48 + index * .34,
+        length: .68 + (index % 3) * .12,
+        type: index % 2 ? 'triangle' : 'sine',
+        level: .065 - index * .004,
+      }));
+
+      tone({ frequency: 1318.51, endFrequency: 1760, at: 3.56, length: .95, type: 'sine', level: .038 });
+      tone({ frequency: 1975.53, endFrequency: 2637.02, at: 3.78, length: .82, type: 'sine', level: .026 });
     } catch { /* sound is decorative; the animation still works */ }
   };
 
   try {
     boostAudioContext ||= new AudioContext();
     if (boostAudioContext.state === 'suspended') {
-      boostAudioContext.resume().then(play).catch(() => {
-        const unlock = () => {
-          window.removeEventListener('pointerdown', unlock);
-          boostAudioContext?.resume().then(play).catch(() => {});
-        };
-        window.addEventListener('pointerdown', unlock, { once: true });
-      });
+      boostAudioContext.resume().then(play).catch(() => {});
     } else {
       play();
     }
   } catch { /* older browsers simply show the animation without sound */ }
 }
 
-/** Full-screen celebration for a newly gifted BOOST. */
+function completeBoostUnlock() {
+  NITRO.boostUnlockPending = false;
+  if (boostUnlockSeenRequest) return;
+  boostUnlockSeenRequest = api('/api/boost/unlock-seen', { method: 'POST' }).catch(() => {});
+}
+
+function closeBoostUnlock() {
+  const layer = boostUnlockLayer;
+  if (!layer) return;
+  completeBoostUnlock();
+  layer.classList.add('boost-unlock-leaving');
+  window.setTimeout(() => {
+    layer.remove();
+    if (boostUnlockLayer === layer) boostUnlockLayer = null;
+    document.body.classList.remove('boost-unlock-open');
+  }, 320);
+}
+
+/** Full-screen, fixed-duration celebration for a newly gifted BOOST. */
 export function showBoostUnlock() {
   if (boostUnlockLayer?.isConnected) return;
+  boostUnlockSeenRequest = null;
   playBoostUnlockSound();
-  const particles = Array.from({ length: 32 }, (_, index) => el('span', {
-    class: 'boost-confetti',
-    style: `--particle:${index};--left:${(index * 37) % 100}%;--fall:${1.8 + (index % 7) * .22}s;--drift:${(index % 5) - 2}rem;--spin:${(index % 2 ? 1 : -1) * (180 + index * 17)}deg`,
+
+  const dust = Array.from({ length: 34 }, (_, index) => el('span', {
+    class: 'boost-unlock-dust',
+    style: `--particle:${index};--left:${(index * 43) % 100}%;--top:${(index * 67) % 100}%;--size:${2 + (index % 4)}px;--delay:${(index % 11) * .13}s;--drift:${(index % 7) - 3}rem`,
+    'aria-hidden': 'true',
   }));
-  const closeButton = el('button', {
+  const streaks = Array.from({ length: 12 }, (_, index) => el('span', {
+    class: 'boost-unlock-streak',
+    style: `--particle:${index};--left:${(index * 31) % 100}%;--top:${8 + (index % 8) * 10}%;--streak-height:${72 + (index % 5) * 38}px;--delay:${.12 + (index % 6) * .11}s;--angle:${-28 + (index % 5) * 14}deg`,
+    'aria-hidden': 'true',
+  }));
+  const confetti = Array.from({ length: 42 }, (_, index) => el('span', {
+    class: 'boost-confetti',
+    style: `--particle:${index};--left:${5 + (index * 37) % 90}%;--width:${5 + (index % 4) * 2}px;--height:${10 + (index % 3) * 4}px;--delay:${index % 14};--speed:${index % 9};--drift:${(index % 11) - 5}rem;--spin:${(index % 2 ? 1 : -1) * (220 + index * 19)}deg`,
+    'aria-hidden': 'true',
+  }));
+  const perks = ['Bigger uploads', 'Animated profile', 'Emoji everywhere', 'BOOST badge'].map((text, index) =>
+    el('span', { class: 'boost-unlock-perk', style: `--item:${index}`, text }));
+  const enterButton = el('button', {
     class: 'btn-primary boost-unlock-btn',
-    onclick: async () => {
-      NITRO.boostUnlockPending = false;
-      boostUnlockLayer?.remove();
-      boostUnlockLayer = null;
-      api('/api/boost/unlock-seen', { method: 'POST' }).catch(() => {});
-    },
-  }, 'Start using BOOST');
+    onclick: closeBoostUnlock,
+  }, 'Enter full power');
+
   const layer = el('div', {
     class: 'boost-unlock-back',
     role: 'dialog',
     'aria-modal': 'true',
-    'aria-label': 'You unlocked BOOST',
+    'aria-label': 'BOOST unlocked',
+    style: `--boost-duration:${BOOST_UNLOCK_SOUND_SECONDS}s`,
   },
-    el('div', { class: 'boost-unlock-stars', 'aria-hidden': 'true' }, particles),
-    el('div', { class: 'boost-unlock-card' },
-      el('div', { class: 'boost-unlock-rings', 'aria-hidden': 'true' }),
-      boostEmblem({ hero: true }),
-      el('p', { class: 'boost-unlock-kicker', text: 'A NEW POWER-UP' }),
-      el('h2', { text: 'You unlocked BOOST' }),
-      el('p', { class: 'boost-unlock-sub', text: 'Your account just got the full QUASAR power-up.' }),
-      el('div', { class: 'boost-unlock-divider' }),
-      el('p', { class: 'boost-unlock-detail', text: 'Bigger uploads · animated profile picture · BOOST badge · emoji everywhere' }),
-      closeButton),
+    el('div', { class: 'boost-unlock-aurora boost-unlock-aurora-one', 'aria-hidden': 'true' }),
+    el('div', { class: 'boost-unlock-aurora boost-unlock-aurora-two', 'aria-hidden': 'true' }),
+    el('div', { class: 'boost-unlock-grid', 'aria-hidden': 'true' }),
+    el('div', { class: 'boost-unlock-stars', 'aria-hidden': 'true' }, dust),
+    el('div', { class: 'boost-unlock-streaks', 'aria-hidden': 'true' }, streaks),
+    el('div', { class: 'boost-unlock-confetti', 'aria-hidden': 'true' }, confetti),
+    el('div', { class: 'boost-unlock-content' },
+      el('div', { class: 'boost-unlock-emblem-stage', 'aria-hidden': 'true' },
+        el('div', { class: 'boost-unlock-portal' }),
+        el('div', { class: 'boost-unlock-ring boost-unlock-ring-one' }),
+        el('div', { class: 'boost-unlock-ring boost-unlock-ring-two' }),
+        el('div', { class: 'boost-unlock-ring boost-unlock-ring-three' }),
+        el('div', { class: 'boost-unlock-burst' }),
+        boostEmblem({ hero: true })),
+      el('div', { class: 'boost-unlock-copy' },
+        el('p', { class: 'boost-unlock-kicker', text: 'QUASAR / POWER-UP ONLINE' }),
+        el('h2', {}, el('span', { text: 'BOOST' }), el('strong', { text: 'UNLOCKED' })),
+        el('p', { class: 'boost-unlock-sub', text: 'Your account is now running at full power.' }),
+        el('div', { class: 'boost-unlock-divider' }),
+        el('div', { class: 'boost-unlock-perks' }, perks)),
+      el('div', { class: 'boost-unlock-bottom' },
+        el('div', { class: 'boost-unlock-progress', 'aria-hidden': 'true' }, el('span')),
+        enterButton)),
   );
-  layer.addEventListener('click', event => {
-    if (event.target === layer) closeButton.click();
+
+  layer.addEventListener('keydown', event => {
+    if (event.key === 'Escape') closeBoostUnlock();
   });
   document.body.append(layer);
+  document.body.classList.add('boost-unlock-open');
   boostUnlockLayer = layer;
-  setTimeout(() => closeButton.focus(), 60);
+
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  window.setTimeout(() => enterButton.focus(), reducedMotion ? 60 : 3340);
+  window.setTimeout(() => {
+    if (boostUnlockLayer !== layer) return;
+    layer.classList.add('boost-unlock-complete');
+    completeBoostUnlock();
+  }, reducedMotion ? 250 : BOOST_UNLOCK_DURATION_MS);
 }
 
 /**

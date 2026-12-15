@@ -2,10 +2,10 @@ import {
   S, $, el, api, toast, store, shortTime, fullTime, relTime, avatarNode, paintAvatar,
   contextMenu, memberById,
   ownerTag, staffTag, boostTag,
-} from './core.js?v=3.5.7';
-import { actions } from './actions.js?v=3.5.7';
-import { messageNode, renderStream } from './messages.js?v=3.5.9';
-import { profileDialog, roomSettingsDialog, newDmDialog, newRoomDialog, joinRoomDialog, inviteDialog } from './modals.js?v=3.5.7';
+} from './core.js?v=3.5.14';
+import { actions } from './actions.js?v=3.5.14';
+import { messageNode, renderStream } from './messages.js?v=3.5.14';
+import { profileDialog, roomSettingsDialog, newDmDialog, newRoomDialog, joinRoomDialog, inviteDialog } from './modals.js?v=3.5.14';
 
 /* ── chat list + rail ────────────────────────────────────────────────── */
 
@@ -220,7 +220,9 @@ export function renderMeBar() {
   if (!u) return;
   paintAvatar($('#meAvatar'), u, { presence: u.status === 'invisible' ? 'offline' : u.status });
   paintAvatar($('#railMe'), u);
+  paintAvatar($('#mobileAccountAvatar'), u, { presence: u.status === 'invisible' ? 'offline' : u.status });
   $('#meName').textContent = u.displayName;
+  $('#mobileAccountName').textContent = u.displayName;
   const meTag = $('#meOwnerTag');
   if (meTag) {
     meTag.textContent = '';
@@ -228,7 +230,9 @@ export function renderMeBar() {
     else if (u.isStaff) meTag.append(staffTag({ small: true }));
   }
   const label = { online: 'Online', idle: 'Idle', dnd: 'Do not disturb', invisible: 'Invisible' }[u.status] || 'Online';
-  $('#meStatus').textContent = u.statusText ? `${u.statusEmoji || ''} ${u.statusText}`.trim() : label;
+  const statusText = u.statusText ? `${u.statusEmoji || ''} ${u.statusText}`.trim() : label;
+  $('#meStatus').textContent = statusText;
+  $('#mobileAccountStatus').textContent = statusText;
   const icon = { online: '🟢', idle: '🌙', dnd: '⛔', invisible: '⚫' }[u.status] || '🟢';
   $('#meStatusBtn').textContent = icon;
 }

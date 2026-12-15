@@ -2,10 +2,10 @@ import {
   S, $, el, esc, api, toast, ping, clockTime, fullTime, dayKey, dayLabel,
   fileSize, avatarNode, paintAvatar, contextMenu, isScrolledNearBottom, memberById, messageTime, ownerTag, staffTag,
   emojiCatalogue, emojiImage, guardEmojiImages, NITRO,
-} from './core.js?v=3.5.7';
-import { actions } from './actions.js?v=3.5.7';
-import { openEmojiPicker, QUICK } from './emoji.js?v=3.5.7';
-import { audioPlayerNode } from './audio-player.js?v=3.5.9';
+} from './core.js?v=3.5.14';
+import { actions } from './actions.js?v=3.5.14';
+import { openEmojiPicker, QUICK } from './emoji.js?v=3.5.14';
+import { audioPlayerNode } from './audio-player.js?v=3.5.14';
 
 const GROUP_WINDOW_MS = 5 * 60_000;
 
@@ -187,7 +187,7 @@ function pollNode(m) {
 }
 
 async function showPollVotes(m, tally) {
-  const { modal } = await import('./modals.js?v=3.5.7');
+  const { modal } = await import('./modals.js?v=3.5.14');
   const body = el('div', { class: 'poll-votes' });
   (m.meta?.poll?.options || []).forEach((label, i) => {
     const voters = tally.voters?.[i] || [];

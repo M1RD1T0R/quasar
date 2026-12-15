@@ -3,35 +3,35 @@ import {
   paintAvatar, avatarNode, PALETTE, isScrolledNearBottom, debounce, fullTime, contextMenu,
   hideContextMenu, memberByUsername, uploadBlob, loadNitro, refreshEmoji, emojiCatalogue, NITRO, mb,
   refreshPush, registerFcmToken,
-} from './core.js?v=3.5.7';
-import { actions } from './actions.js?v=3.5.7';
-import { ALL, QUICK, openEmojiPicker, closeEmojiPicker, searchEmoji, rememberEmoji } from './emoji.js?v=3.5.7';
+} from './core.js?v=3.5.14';
+import { actions } from './actions.js?v=3.5.14';
+import { ALL, QUICK, openEmojiPicker, closeEmojiPicker, searchEmoji, rememberEmoji } from './emoji.js?v=3.5.14';
 import {
   startRealtime, watchRoom, connectInbox, closeInbox, stopRealtime, sendWatch, startPolling,
   resumeRealtime, pauseRealtime, hasLiveInbox,
-} from './realtime.js?v=3.5.7';
+} from './realtime.js?v=3.5.14';
 import {
   renderStream, appendMessage, replaceMessage, markDeleted, paintReactions, closeLightbox,
-} from './messages.js?v=3.5.9';
+} from './messages.js?v=3.5.14';
 import {
   renderChatList, renderMeBar, renderFriendsView, renderSavedView, renderMembersPanel,
   renderThreadsPanel, renderPinsPanel, renderSearchPanel, openThreadPanel, closeRightPanel,
   renderHome,
-} from './panels.js?v=3.5.7';
+} from './panels.js?v=3.5.14';
 import {
   modal, closeModal, newRoomDialog, joinRoomDialog, newDmDialog, inviteDialog, pollDialog,
   statusDialog, profileDialog, roomSettingsDialog, settingsDialog, notificationsWelcome, channelDialog, showBoostUnlock,
-} from './modals.js?v=3.5.7';
+} from './modals.js?v=3.5.14';
 import {
   startCall, handleCallEvent, callHotkeys, inCall, hangUp,
   openIncomingPushCall, acceptPushCall,
-} from './calls.js?v=3.5.7';
+} from './calls.js?v=3.5.14';
 import {
   mountVoicePanel, leaveVoiceChannel, handleVoiceEvent, voiceIsActive,
-} from './voice.js?v=3.5.7';
+} from './voice.js?v=3.5.14';
 import {
   initVoiceMessages, updateVoiceMessages, resetVoiceMessages,
-} from './voice-messages.js?v=3.5.9';
+} from './voice-messages.js?v=3.5.14';
 
 const ANDROID_PACKAGE_ID = 'app.netlify.quasar_chats.twa';
 const MIN_ANDROID_VERSION = '3.5.0';
@@ -81,6 +81,7 @@ async function warnIfOldAndroidApp() {
 
 function showView(name) {
   S.view = name;
+  document.body.classList.toggle('chat-open', name === 'chat');
   for (const v of ['Chat', 'Friends', 'Saved', 'Empty']) {
     $('#view' + v).classList.toggle('hidden', v.toLowerCase() !== name);
   }
@@ -1169,7 +1170,9 @@ function wireUI() {
   $('#railSearch').onclick = () => { if (S.view !== 'chat') showView('friends'); renderSearchPanel(); };
   $('#railNewRoom').onclick = $('#newGroupBtn').onclick = $('#emptyCreateGroup').onclick = newRoomDialog;
   $('#railSettings').onclick = $('#meSettings').onclick = () => settingsDialog();
+  $('#mobileAccountSettings').onclick = () => settingsDialog();
   $('#railMe').onclick = $('#meAvatar').onclick = () => profileDialog(S.user.username);
+  $('#mobileAccountAvatar').onclick = () => profileDialog(S.user.username);
   $('#meStatusBtn').onclick = statusDialog;
   // On a phone the drawer is cramped: make the name and avatar open it too.
   $('#meAvatar').onclick = statusDialog;
@@ -1179,6 +1182,7 @@ function wireUI() {
   $('#emptyJoinBtn').onclick = $('#emptyJoinGroup').onclick = joinRoomDialog;
   const goAddFriend = () => { showView('friends'); S.friendTab = 'add'; renderFriendsView(); };
   $('#emptyAddFriend').onclick = $('#homeAddFriend').onclick = goAddFriend;
+  $('#homeSearch').onclick = openQuickSwitcher;
   $('#homeNew').onclick = e => {
     e.stopPropagation();   // the document click handler would otherwise close it
     const r = e.currentTarget.getBoundingClientRect();
@@ -1190,7 +1194,8 @@ function wireUI() {
   };
   $('#quickSwitchBtn').onclick = openQuickSwitcher;
 
-  for (const id of ['chatMenu', 'friendsMenu', 'savedMenu', 'emptyMenu']) {
+  $('#chatMenu').onclick = () => { S.code = null; showView('empty'); location.hash = ''; };
+  for (const id of ['friendsMenu', 'savedMenu', 'emptyMenu']) {
     $('#' + id).onclick = () => $('#sidebar').classList.toggle('open');
   }
   document.addEventListener('click', e => {
@@ -1338,7 +1343,7 @@ function wireUI() {
   // caches /api or /ws, so messages and sessions always come from the network).
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js?v=3.5.12').catch(() => { /* not fatal */ });
+      navigator.serviceWorker.register('/sw.js?v=3.5.14').catch(() => { /* not fatal */ });
     });
   }
 
