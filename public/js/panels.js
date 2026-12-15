@@ -218,8 +218,7 @@ export function renderHome() {
 export function renderMeBar() {
   const u = S.user;
   if (!u) return;
-  paintAvatar($('#meAvatar'), u, { presence: u.status === 'invisible' ? 'offline' : u.status });
-  paintAvatar($('#railMe'), u);
+  paintAvatar($('#railMe'), u, { presence: u.status === 'invisible' ? 'offline' : u.status });
   paintAvatar($('#mobileAccountAvatar'), u, { presence: u.status === 'invisible' ? 'offline' : u.status });
   $('#meName').textContent = u.displayName;
   $('#mobileAccountName').textContent = u.displayName;

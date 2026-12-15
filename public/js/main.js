@@ -1169,13 +1169,10 @@ function wireUI() {
   $('#railBookmarks').onclick = $('#sideSaved').onclick = () => { showView('saved'); renderSavedView(); };
   $('#railSearch').onclick = () => { if (S.view !== 'chat') showView('friends'); renderSearchPanel(); };
   $('#railNewRoom').onclick = $('#newGroupBtn').onclick = $('#emptyCreateGroup').onclick = newRoomDialog;
-  $('#railSettings').onclick = $('#meSettings').onclick = () => settingsDialog();
-  $('#mobileAccountSettings').onclick = () => settingsDialog();
-  $('#railMe').onclick = $('#meAvatar').onclick = () => profileDialog(S.user.username);
-  $('#mobileAccountAvatar').onclick = () => profileDialog(S.user.username);
+  $('#railSettings').onclick = $('#mobileAccountSettings').onclick = () => settingsDialog();
+  $('#railMe').onclick = $('#mobileAccountAvatar').onclick = () => profileDialog(S.user.username);
   $('#meStatusBtn').onclick = statusDialog;
-  // On a phone the drawer is cramped: make the name and avatar open it too.
-  $('#meAvatar').onclick = statusDialog;
+  // On a phone the drawer is cramped: make the name and status open it too.
   $('#meName').onclick = statusDialog;
   $('#meStatus').onclick = statusDialog;
   $('#newDmBtn').onclick = newDmDialog;
