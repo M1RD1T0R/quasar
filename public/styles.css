@@ -2942,3 +2942,112 @@ body {
   .msg:hover { background: transparent; }
   .msg.mentioned:hover { background: rgba(242, 63, 66, .12); }
 }
+
+/* ── one Discord-style account panel ─────────────────────────────────── */
+#railSettings,
+#railMe {
+  display: none !important;
+}
+
+.me-bar,
+.mobile-account-bar {
+  gap: 10px;
+  min-height: 64px;
+  padding: 9px 10px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .12);
+}
+
+.me-bar {
+  margin: 8px;
+  margin-top: auto;
+}
+
+.me-avatar,
+.mobile-account-avatar {
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  flex: none;
+}
+
+.me-avatar img,
+.mobile-account-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
+.me-text,
+.mobile-account-text {
+  min-width: 0;
+  flex: 1;
+  line-height: 1.22;
+}
+
+.me-text strong,
+.mobile-account-text strong {
+  display: block;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.me-status,
+.mobile-account-text span {
+  display: block;
+  overflow: hidden;
+  color: var(--text-faint);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.me-bar .icon-btn,
+.mobile-account-bar .icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+}
+
+.account-bell {
+  color: var(--text-dim);
+}
+
+@media (max-width: 760px) {
+  .rail {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .mobile-account-bar {
+    left: 0;
+    right: 0;
+    min-height: 68px;
+    margin: 0;
+    border-right: 0;
+    border-bottom: 0;
+    border-left: 0;
+    border-radius: 0;
+    padding: 9px 12px max(9px, env(safe-area-inset-bottom, 0px));
+  }
+
+  .sidebar.open ~ .mobile-account-bar {
+    display: none !important;
+  }
+
+  .sidebar .me-bar {
+    margin: 8px;
+    margin-top: auto;
+  }
+}

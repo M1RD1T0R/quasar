@@ -30,6 +30,9 @@ This update makes calls work directly inside QUASAR:
   name **once every 14 days**. Saving the same value does not restart a timer,
   and avatar, banner, bio or status changes do not affect either timer.
 - The mobile profile button no longer clips or overlaps the settings button.
+- The account area now uses one rounded Discord-style bottom panel with the
+  avatar, name, status, notification bell, and settings button. The duplicate
+  rail account controls are hidden, so only one account panel is visible.
 - The app has a new original cosmic-glass look with indigo space surfaces,
   lavender/aqua/coral accents, softer panels, rounded controls and calmer spacing.
   Every existing screen and feature remains available.
@@ -61,7 +64,7 @@ git add .
 ```
 
 ```bash
-git commit -m "Fix QUASAR mobile composer"
+git commit -m "Fix QUASAR account panel"
 ```
 
 ```bash

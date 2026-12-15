@@ -1,9 +1,9 @@
-import { S, api, el, toast, paintAvatar, ping } from './core.js?v=3.5.15';
-import { sendCall, hasLiveInbox } from './realtime.js?v=3.5.15';
+import { S, api, el, toast, paintAvatar, ping } from './core.js?v=3.5.16';
+import { sendCall, hasLiveInbox } from './realtime.js?v=3.5.16';
 import {
   attachRemoteAudio, detachAllRemoteAudio, getParticipantVolume, setParticipantVolume,
   setRemoteDeafened,
-} from './audio-routing.js?v=3.5.15';
+} from './audio-routing.js?v=3.5.16';
 
 /**
  * Native in-app voice calls and screen sharing.
