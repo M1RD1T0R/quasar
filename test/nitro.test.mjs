@@ -116,6 +116,20 @@ const retry = await api('/api/upload/finish', { token: a.token, method: 'POST', 
 ok('finish can be retried safely', retry.status === 200 && retry.data.key === finished.data.key, JSON.stringify(retry.data).slice(0, 120));
 
 console.log('\n── upload guards ──');
+const ordinaryMkv = await api('/api/upload/start', {
+  token: b.token, method: 'POST', body: { filename: 'holiday.mkv', mime: 'video/mkv', size: 1024 },
+});
+ok('ordinary accounts can send MKV', ordinaryMkv.status === 201, JSON.stringify(ordinaryMkv.data).slice(0, 140));
+if (ordinaryMkv.status === 201) {
+  await api('/api/upload/abort', { method: 'POST', token: b.token, body: { uploadId: ordinaryMkv.data.uploadId } });
+}
+const inferredMkv = await api('/api/upload/start', {
+  token: b.token, method: 'POST', body: { filename: 'movie.mkv', mime: '', size: 1024 },
+});
+ok('MKV type is inferred from the filename', inferredMkv.status === 201, JSON.stringify(inferredMkv.data).slice(0, 140));
+if (inferredMkv.status === 201) {
+  await api('/api/upload/abort', { method: 'POST', token: b.token, body: { uploadId: inferredMkv.data.uploadId } });
+}
 const huge = await api('/api/upload/start', {
   token: a.token, method: 'POST', body: { filename: 'huge.zip', mime: 'application/zip', size: 500 * 1024 * 1024 },
 });

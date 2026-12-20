@@ -61,7 +61,7 @@ message, or a group).
 - Emoji reactions, including **custom emoji** (`:name:`) added per chat and usable in every chat
 - **Threads** on any message
 - **Polls** with single or multiple choice and optional closing time
-- Attachments: images, video, audio, PDFs and files, with drag-and-drop, paste and a lightbox
+- Attachments: images, video (including `.mkv`), audio, PDFs and files, with drag-and-drop, paste and a lightbox
 - Typing indicators, unread dividers, day dividers, jump-to-message, permalinks
 - Per-conversation drafts, slowmode, per-conversation nicknames
 - Slash commands: `/shrug` `/tableflip` `/unflip` `/lenny` `/me` `/spoiler` `/roll` `/poll`

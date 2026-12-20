@@ -1,5 +1,5 @@
-import { S, $, el, toast } from './core.js?v=3.5.16';
-import { audioPlayerNode } from './audio-player.js?v=3.5.16';
+import { S, $, el, toast } from './core.js?v=3.5.17';
+import { audioPlayerNode } from './audio-player.js?v=3.5.17';
 
 let recorder = null;
 let micStream = null;

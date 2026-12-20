@@ -271,13 +271,28 @@ export async function refreshEmoji() {
   return S.allEmoji;
 }
 
+const UPLOAD_MIME_ALIASES = new Map([
+  ['video/mkv', 'video/x-matroska'],
+  ['video/x-mkv', 'video/x-matroska'],
+  ['video/matroshka', 'video/x-matroska'],
+  ['video/x-matroska', 'video/x-matroska'],
+]);
+
+export function normalizeUploadMime(mime, filename) {
+  const clean = String(mime || '').split(';')[0].trim().toLowerCase();
+  const name = String(filename || '').trim().toLowerCase();
+  if (name.endsWith('.apk')) return 'application/vnd.android.package-archive';
+  if (name.endsWith('.mkv')) return 'video/x-matroska';
+  return UPLOAD_MIME_ALIASES.get(clean) || clean;
+}
+
 /**
  * Upload one file. Small files go in a single request; anything bigger is cut
  * into parts because Netlify caps one request at about 6 MB. The server joins
  * them, so a 50 MB video works the same as a 1 MB picture.
  */
 export async function uploadBlob(file, { room = null, onProgress = null, purpose = 'file' } = {}) {
-  const mime = file.type || 'application/octet-stream';
+  const mime = normalizeUploadMime(file.type, file.name) || 'application/octet-stream';
   const report = f => { if (onProgress) { try { onProgress(Math.min(1, f)); } catch { /* ignore */ } } };
   const profile = purpose === 'profile';
   const maxBytes = profile ? NITRO.profileMaxBytes : NITRO.maxBytes;

@@ -10,23 +10,23 @@
  *    cache, and the old one is deleted. It also means opening the app twice
  *    costs the site owner nothing the second time.
  */
-const VERSION = 'quasar-3afd40901d79';
+const VERSION = 'quasar-09b01b128ad1';
 const SHELL = [
   '/',
-  '/styles.css?v=3.5.16',
-  '/js/main.js?v=3.5.16',
-  '/js/core.js?v=3.5.16',
-  '/js/emoji.js?v=3.5.16',
-  '/js/realtime.js?v=3.5.16',
-  '/js/actions.js?v=3.5.16',
-  '/js/messages.js?v=3.5.16',
-  '/js/modals.js?v=3.5.16',
-  '/js/panels.js?v=3.5.16',
-  '/js/calls.js?v=3.5.16',
-  '/js/audio-routing.js?v=3.5.16',
-  '/js/voice.js?v=3.5.16',
-  '/js/voice-messages.js?v=3.5.16',
-  '/js/audio-player.js?v=3.5.16',
+  '/styles.css?v=3.5.17',
+  '/js/main.js?v=3.5.17',
+  '/js/core.js?v=3.5.17',
+  '/js/emoji.js?v=3.5.17',
+  '/js/realtime.js?v=3.5.17',
+  '/js/actions.js?v=3.5.17',
+  '/js/messages.js?v=3.5.17',
+  '/js/modals.js?v=3.5.17',
+  '/js/panels.js?v=3.5.17',
+  '/js/calls.js?v=3.5.17',
+  '/js/audio-routing.js?v=3.5.17',
+  '/js/voice.js?v=3.5.17',
+  '/js/voice-messages.js?v=3.5.17',
+  '/js/audio-player.js?v=3.5.17',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
   '/icons/icon-512.png',

@@ -25,7 +25,8 @@
     "test:fixes": "node test/fixes.cjs",
     "test:calls": "node test/calls.cjs",
     "test:desktop": "node test/desktop.cjs",
-    "test:storage": "node test/storage-db.mjs"
+    "test:storage": "node test/storage-db.mjs",
+    "test:uploads": "node test/upload-mime.test.mjs"
   },
   "dependencies": {
     "@netlify/blobs": "^11.1.12",

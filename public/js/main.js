@@ -1,37 +1,37 @@
 import {
   S, $, $$, el, api, ApiError, toast, store, ping, applyPrefs, savePrefs, hashCode,
   paintAvatar, avatarNode, PALETTE, isScrolledNearBottom, debounce, fullTime, contextMenu,
-  hideContextMenu, memberByUsername, uploadBlob, loadNitro, refreshEmoji, emojiCatalogue, NITRO, mb,
+  hideContextMenu, memberByUsername, uploadBlob, normalizeUploadMime, loadNitro, refreshEmoji, emojiCatalogue, NITRO, mb,
   refreshPush, registerFcmToken,
-} from './core.js?v=3.5.16';
-import { actions } from './actions.js?v=3.5.16';
-import { ALL, QUICK, openEmojiPicker, closeEmojiPicker, searchEmoji, rememberEmoji } from './emoji.js?v=3.5.16';
+} from './core.js?v=3.5.17';
+import { actions } from './actions.js?v=3.5.17';
+import { ALL, QUICK, openEmojiPicker, closeEmojiPicker, searchEmoji, rememberEmoji } from './emoji.js?v=3.5.17';
 import {
   startRealtime, watchRoom, connectInbox, closeInbox, stopRealtime, sendWatch, startPolling,
   resumeRealtime, pauseRealtime, hasLiveInbox,
-} from './realtime.js?v=3.5.16';
+} from './realtime.js?v=3.5.17';
 import {
   renderStream, appendMessage, replaceMessage, markDeleted, paintReactions, closeLightbox,
-} from './messages.js?v=3.5.16';
+} from './messages.js?v=3.5.17';
 import {
   renderChatList, renderMeBar, renderFriendsView, renderSavedView, renderMembersPanel,
   renderThreadsPanel, renderPinsPanel, renderSearchPanel, openThreadPanel, closeRightPanel,
   renderHome,
-} from './panels.js?v=3.5.16';
+} from './panels.js?v=3.5.17';
 import {
   modal, closeModal, newRoomDialog, joinRoomDialog, newDmDialog, inviteDialog, pollDialog,
   statusDialog, profileDialog, roomSettingsDialog, settingsDialog, notificationsWelcome, channelDialog, showBoostUnlock,
-} from './modals.js?v=3.5.16';
+} from './modals.js?v=3.5.17';
 import {
   startCall, handleCallEvent, callHotkeys, inCall, hangUp,
   openIncomingPushCall, acceptPushCall,
-} from './calls.js?v=3.5.16';
+} from './calls.js?v=3.5.17';
 import {
   mountVoicePanel, leaveVoiceChannel, handleVoiceEvent, voiceIsActive,
-} from './voice.js?v=3.5.16';
+} from './voice.js?v=3.5.17';
 import {
   initVoiceMessages, updateVoiceMessages, resetVoiceMessages,
-} from './voice-messages.js?v=3.5.16';
+} from './voice-messages.js?v=3.5.17';
 
 const ANDROID_PACKAGE_ID = 'app.netlify.quasar_chats.twa';
 const MIN_ANDROID_VERSION = '3.5.0';
@@ -809,7 +809,15 @@ async function uploadFiles(fileList, { voiceMessage = false, throwOnError = fals
   const files = [...fileList].slice(0, 10 - S.uploads.length);
   const uploaded = [];
   for (const file of files) {
-    const entry = { filename: file.name, mime: file.type, size: file.size, key: null, url: null, progress: 0, voiceMessage };
+    const entry = {
+      filename: file.name,
+      mime: normalizeUploadMime(file.type, file.name),
+      size: file.size,
+      key: null,
+      url: null,
+      progress: 0,
+      voiceMessage,
+    };
     S.uploads.push(entry);
     renderUploads();
     try {
@@ -1369,7 +1377,7 @@ function wireUI() {
   // caches /api or /ws, so messages and sessions always come from the network).
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js?v=3.5.16').catch(() => { /* not fatal */ });
+      navigator.serviceWorker.register('/sw.js?v=3.5.17').catch(() => { /* not fatal */ });
     });
   }
 
